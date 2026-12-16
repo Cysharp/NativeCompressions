@@ -44,7 +44,7 @@ The solution uses a multi-project structure with clear separation of concerns:
   - Native libraries are linked through P/Invoke in `Raw/NativeMethods.cs`
 
 - **Meta Packages**: Aggregator packages in `src/` that bundle Core + Runtime dependencies
-  - `NativeCompressions.LZ4.csproj`: Bundles LZ4 Core with all runtime packages
+  - `NativeCompressions.LZ4.csproj`: Bundles LZ4 Core with all runtime packages except browser-wasm, which a browser app references directly
   - `NativeCompressions.csproj`: Main package that includes all compression algorithms
 
 ### Key Design Patterns
@@ -60,8 +60,8 @@ The solution uses a multi-project structure with clear separation of concerns:
 
 ### Native Library Management
 - Native libraries stored in submodules: `/lz4` and `/zstd`
-- Build scripts in `.github/workflows/build-native-*.yaml` compile native libraries
-- Platform detection and library loading handled automatically at runtime
+- Build scripts in `.github/workflows/build-native-*.yaml` compile native libraries. The browser-wasm archives come from `.github/scripts/build-browser-wasm.sh`, which the lz4 and zstd workflows run.
+- Platform detection and library loading handled automatically at runtime. iOS and Mac Catalyst link the native libraries statically, and a browser-wasm app links the archives into its runtime at build time, through the buildTransitive targets of the `*.Runtime.browser-wasm` packages.
 
 ### Testing Strategy
 - Unit tests in `tests/NativeCompressions.Tests/` using xunit.v3 (Microsoft.Testing.Platform runner, project is `OutputType=Exe`)
