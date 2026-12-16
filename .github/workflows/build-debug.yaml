@@ -113,3 +113,41 @@ jobs:
       - name: Smoke native on Alpine
         run: |
           docker run --rm -v "${GITHUB_WORKSPACE}:/work" -w /work mcr.microsoft.com/dotnet/runtime:10.0-alpine dotnet artifacts/bin/SmokeNative/release/SmokeNative.dll
+
+  # A browser app links the browser-wasm archives into dotnet.native.wasm when it builds. The smoke app links them
+  # through the targets of the browser-wasm Runtime packages, for net10.0 (3.1.56 archives) and net11.0 (6.0.2 archives),
+  # and runs the round trips under Node.js.
+  test-browser-wasm:
+    name: browser-wasm
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: Cysharp/Actions/.github/actions/checkout@main
+        with:
+          ref: ${{ inputs.git-ref || github.sha }}
+      - uses: Cysharp/Actions/.github/actions/setup-dotnet@main
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      # The .NET 11 SDK links net11.0 apps with wasm-tools and net10.0 apps with wasm-tools-net10.
+      - run: dotnet workload install wasm-tools wasm-tools-net10
+      - run: dotnet publish sandbox/WasmConsole -c Release -f net10.0
+      - run: dotnet publish sandbox/WasmConsole -c Release -f net11.0
+      # The Node.js of the workload's Emscripten pack, so the version does not depend on the runner image.
+      - name: Run under Node.js
+        run: |
+          dotnet_root="${DOTNET_ROOT:-$(dirname "$(readlink -f "$(command -v dotnet)")")}"
+          node="$(find "${dotnet_root}/packs" -path '*/Microsoft.NET.Runtime.Emscripten.6.0.2.Node.*/tools/bin/node' -type f | sort | tail -1)"
+          if [ -z "${node}" ]; then
+            echo "::error::No Node.js in the Emscripten 6.0.2 pack under ${dotnet_root}/packs"
+            exit 1
+          fi
+          "${node}" --version
+          for tfm in net10.0 net11.0; do
+            echo "::group::${tfm}"
+            "${node}" "artifacts/publish/WasmConsole/release_${tfm}/wwwroot/main.mjs"
+            echo "::endgroup::"
+          done

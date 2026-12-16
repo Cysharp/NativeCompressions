@@ -1,0 +1,25 @@
+<Project>
+  <!-- A browser app (Blazor WebAssembly, or any app on Microsoft.NET.Sdk.WebAssembly) links native code into
+       dotnet.native.wasm when it builds, with the Emscripten of its wasm-tools workload. Each .NET version ships one
+       Emscripten, so the archive is picked by the app's target framework, from the set built with the Emscripten pack
+       of that version: 3.1.56 for net9.0 and net10.0, 6.0.2 for net11.0. A later .NET also gets the 6.0.2 set.
+       Emscripten does not guarantee that an archive links with a newer Emscripten, so a .NET with a new one needs a set
+       of its own. net8.0 is not supported, so nothing is added before net9.0.
+       The wasm build binds a P/Invoke to the native reference whose file name without extension is the DllImport
+       library name, so the archive is lz4.a.
+       Set NativeCompressionsIncludeWasmArchives to false in the project file or Directory.Build.props, which come before
+       these targets, to link archives of your own instead. -->
+  <PropertyGroup Condition="'$(NativeCompressionsIncludeWasmArchives)' != 'false' and ('$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' or '$(UsingMicrosoftNETSdkWebAssembly)' == 'true') and '$(TargetFrameworkIdentifier)' == '.NETCoreApp' and '$(TargetFrameworkVersion)' != ''">
+    <_NativeCompressionsLz4BrowserWasmEmscripten Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion)', '9.0')) and $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '11.0'))">3.1.56</_NativeCompressionsLz4BrowserWasmEmscripten>
+    <_NativeCompressionsLz4BrowserWasmEmscripten Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion)', '11.0'))">6.0.2</_NativeCompressionsLz4BrowserWasmEmscripten>
+    <_NativeCompressionsLz4BrowserWasmArchive Condition="'$(_NativeCompressionsLz4BrowserWasmEmscripten)' != ''">$(MSBuildThisFileDirectory)browser-wasm/$(_NativeCompressionsLz4BrowserWasmEmscripten)/lz4.a</_NativeCompressionsLz4BrowserWasmArchive>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_NativeCompressionsLz4BrowserWasmArchive)' != ''">
+    <NativeFileReference Include="$(_NativeCompressionsLz4BrowserWasmArchive)" />
+  </ItemGroup>
+  <Target Name="CheckNativeCompressionsLz4BrowserWasm" BeforeTargets="PrepareForBuild"
+          Condition="'$(_NativeCompressionsLz4BrowserWasmArchive)' != ''">
+    <Error Condition="!Exists('$(_NativeCompressionsLz4BrowserWasmArchive)')"
+           Text="NativeCompressions.LZ4.Runtime.browser-wasm is missing its archive: $(_NativeCompressionsLz4BrowserWasmArchive). Delete the package from the NuGet packages folder and restore again." />
+  </Target>
+</Project>

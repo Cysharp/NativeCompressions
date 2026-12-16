@@ -20,31 +20,34 @@ Getting Started
 Install the package from [NuGet/NativeCompressions](https://www.nuget.org/packages/NativeCompressions):
 
 ```bash
-# LZ4 + Zstandard, all platforms
+# LZ4 + Zstandard, all platforms except browser WebAssembly
 dotnet add package NativeCompressions
 
-# LZ4, all platforms
+# LZ4, all platforms except browser WebAssembly
 dotnet add package NativeCompressions.LZ4
 
-# Zstandard, all platforms
+# Zstandard, all platforms except browser WebAssembly
 dotnet add package NativeCompressions.Zstandard
 ```
 
 The package includes native libraries for Windows (x64, arm64), Linux (x64, arm64), macOS (x64, arm64), Android (arm, arm64, x64), iOS and Mac Catalyst. The macOS libraries require macOS 15.0 or later.
 
-`NativeCompressions` bundles everything. The smaller packages are for taking only one algorithm, or only some of the native libraries.
+`NativeCompressions` bundles everything except the browser WebAssembly packages. The smaller packages are for taking only one algorithm, or only some of the native libraries.
 
 | Package | Contents |
 |---|---|
-| `NativeCompressions` | LZ4 and Zstandard, all platforms |
-| `NativeCompressions.LZ4` / `NativeCompressions.Zstandard` | one algorithm, all platforms |
+| `NativeCompressions` | LZ4 and Zstandard, all platforms except browser WebAssembly |
+| `NativeCompressions.LZ4` / `NativeCompressions.Zstandard` | one algorithm, all platforms except browser WebAssembly |
 | `NativeCompressions.LZ4.Core` / `NativeCompressions.Zstandard.Core` | the managed binding only, no native libraries |
-| `NativeCompressions.LZ4.Runtime` / `NativeCompressions.Zstandard.Runtime` | the native libraries of all platforms |
+| `NativeCompressions.LZ4.Runtime` / `NativeCompressions.Zstandard.Runtime` | the native libraries of all platforms except browser WebAssembly |
 | `NativeCompressions.LZ4.Runtime.<rid>` / `NativeCompressions.Zstandard.Runtime.<rid>` | the native library of one platform. `<rid>` is one of `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `linux-musl-x64`, `linux-musl-arm64`, `osx-x64`, `osx-arm64`, `android-arm`, `android-arm64`, `android-x64`, `ios-arm64`, `ios-x64`, `maccatalyst-x64`, `maccatalyst-arm64` |
+| `NativeCompressions.LZ4.Runtime.browser-wasm` / `NativeCompressions.Zstandard.Runtime.browser-wasm` | the static archives for browser WebAssembly apps, which no other package includes |
 
 For example, a Linux server that only needs Zstandard takes `NativeCompressions.Zstandard.Core` and `NativeCompressions.Zstandard.Runtime.linux-x64`, or `NativeCompressions.Zstandard.Runtime.linux-musl-x64` in an Alpine container.
 
 iOS and Mac Catalyst apps need .NET 10 or later. The native libraries are linked statically on those platforms, and the assemblies that call them that way are built for `net10.0-ios` and `net10.0-maccatalyst` onward. An app that targets .NET 8 or 9 there fails at build time with a message saying so.
+
+Browser WebAssembly apps need .NET 9 or later, the `wasm-tools` workload of the app's .NET version and the `browser-wasm` packages. The [WebAssembly](#webassembly) section has the details.
 
 .NET Framework apps need an explicit architecture. When a .NET Framework exe sets neither `PlatformTarget` nor `RuntimeIdentifier`, the SDK restores it as `win-x86`, and the packages have no 32-bit library, so nothing is copied to the output and the first call throws `DllNotFoundException`. Set `<PlatformTarget>x64</PlatformTarget>` (or `arm64`) in the project, or `<RuntimeIdentifier>win-x64</RuntimeIdentifier>`, and the native library of that architecture is copied next to the exe. 32-bit processes are not supported.
 
@@ -70,7 +73,7 @@ Install for Unity, see [Unity](#unity) section.
 
 For how to use each one, please refer to the [LZ4](#lz4) section, the [Zstandard](#zstandard) section, and the [OpenZL](#openzl) section.
 
-For a platform without a prebuilt native library, such as a game console or WebAssembly, see the [Other Platforms](#other-platforms) section and its [WebAssembly](#webassembly) part.
+For Blazor WebAssembly, see the [WebAssembly](#webassembly) section. For a platform without a prebuilt native library, such as a game console, see the [Other Platforms](#other-platforms) section.
 
 LZ4
 ---
@@ -360,7 +363,7 @@ Unity
 ---
 Install `NativeCompressions` from NuGet using [NuGetForUnity](https://github.com/GlitchEnzo/NuGetForUnity). Open Window from NuGet -> Manage NuGet Packages, Search "NativeCompressions" and Press Install.
 
-The `NativeCompressions` package includes all runtimes. If you want to install only specific runtimes, please install the `Core` package and `Runtime.***` packages separately.
+The `NativeCompressions` package includes all runtimes except browser-wasm. If you want to install only specific runtimes, please install the `Core` package and `Runtime.***` packages separately.
 
 NuGetForUnity basically handles native runtimes correctly, but there are some that are not currently supported. For example, win-arm64, linux-arm64, android-arm, android-x64, and ios-x64 cannot be imported. NuGetForUnity deletes the native files of a runtime that is missing from its settings when the package is imported, so the settings have to be in place before the install. Do this before you install the packages:
 
@@ -381,6 +384,47 @@ https://github.com/Cysharp/NativeCompressions.git?path=src/NativeCompressions.Un
 During an iOS player build it rewrites the library names to `__Internal` in the build output, before IL2CPP runs. The assemblies in your project are not modified, so the Editor and other platforms are unaffected. This limitation is Unity specific. .NET for iOS and .NET MAUI use the `net10.0-ios` build of the Core assemblies, which already uses `__Internal`. That is why .NET 10 is the minimum on iOS and Mac Catalyst.
 
 The iOS Simulator on Apple Silicon is not supported in Unity. The packages ship an `iossimulator-arm64` library, but the runtime settings above do not register it, so NuGetForUnity does not import it. Unity links every iOS plugin into one build and cannot pick the simulator library over the device library of the same architecture. Use a device build, or the Intel simulator (`ios-x64`) on a Rosetta Editor.
+
+WebAssembly
+---
+A browser app (Blazor WebAssembly, or an app on `Microsoft.NET.Sdk.WebAssembly`) links native code into the runtime, `dotnet.native.wasm`, when it builds, instead of loading a file at run time. The `NativeCompressions.LZ4.Runtime.browser-wasm` and `NativeCompressions.Zstandard.Runtime.browser-wasm` packages carry lz4 and zstd as static archives and add them to the build of a browser app that targets .NET 9 or later. `NativeCompressions`, `NativeCompressions.LZ4` and `NativeCompressions.Zstandard` do not include them, because Unity would import the archives as plugins. A browser app references them next to the package it uses:
+
+```bash
+# LZ4
+dotnet add package NativeCompressions.LZ4.Runtime.browser-wasm
+
+# Zstandard
+dotnet add package NativeCompressions.Zstandard.Runtime.browser-wasm
+```
+
+The build needs the `wasm-tools` workload of the app's .NET version:
+
+```bash
+# an app that targets the .NET version of the SDK
+dotnet workload install wasm-tools
+# an app that targets an older version, for example net10.0 on the .NET 11 SDK
+dotnet workload install wasm-tools-net10
+```
+
+Without the workload, the SDK warns that the native references won't be linked in, and builds the app without them.
+
+net9.0 and net10.0 link with one Emscripten version and net11.0 with a newer one, so the packages carry one set of archives for net9.0 and net10.0 and another for net11.0, and the app's target framework picks one. A later .NET gets the net11.0 set. .NET 8 is not supported, and the packages add nothing to a net8.0 app.
+
+To link archives of your own instead, turn the packaged ones off in the project file or `Directory.Build.props` and reference yours:
+
+```xml
+<PropertyGroup>
+  <NativeCompressionsIncludeWasmArchives>false</NativeCompressionsIncludeWasmArchives>
+</PropertyGroup>
+<ItemGroup>
+  <NativeFileReference Include="lz4.a" />
+  <NativeFileReference Include="libzstd.a" />
+</ItemGroup>
+```
+
+The wasm build matches a `DllImport` to a native reference by the file name without extension, so the archives have to be named `lz4.a` and `libzstd.a`, the names the binding uses. Unlike on iOS, the library names need no rewriting to `__Internal`. Compile the sources listed in [Other Platforms](#other-platforms) with the Emscripten of the app's workload. [build-browser-wasm.sh](https://github.com/Cysharp/NativeCompressions/blob/main/.github/scripts/build-browser-wasm.sh) builds the packaged archives that way. WebAssembly is 32-bit, which the binding handles since it uses `nuint` for every `size_t`.
+
+[sandbox/BlazorWasm](https://github.com/Cysharp/NativeCompressions/tree/main/sandbox/BlazorWasm) is a working example. It imports the targets of the browser-wasm Runtime packages from the repository, so it links the same archives as an app with a package reference, and it round trips the simple API, Stream, PipeWriter and dictionaries through the native code on page load.
 
 Other Platforms
 ---
@@ -405,21 +449,9 @@ Put the files next to the application's assemblies, where .NET finds them withou
 
 In Unity, import them as native plugins of that platform instead. On Windows the current directory and `PATH` are not searched, only the directory of the assemblies, the application directory, the system directory and the ones added with `AddDllDirectory`. When the platform needs another name or location, register `NativeLibrary.SetDllImportResolver` on the Core assemblies (`typeof(LZ4).Assembly` and `typeof(Zstandard).Assembly`).
 
-When the platform links native code statically, the P/Invoke library name has to be `__Internal`, as on iOS. In Unity, the `NativeCompressions.Unity` package rewrites the names for iOS builds only. Build xxhash with `-DXXH_NAMESPACE=LZ4_`, as the iOS and Android libraries are, so its symbols do not collide with another copy of xxhash in the same executable.
+When the platform links native code statically, the P/Invoke library name has to be `__Internal`, as on iOS. Browser WebAssembly links statically too but keeps the library names, as the [WebAssembly](#webassembly) section explains. In Unity, the `NativeCompressions.Unity` package rewrites the names for iOS builds only. Build xxhash with `-DXXH_NAMESPACE=LZ4_`, as the iOS and Android libraries are, so its symbols do not collide with another copy of xxhash in the same executable.
 
 `LZ4.Version` and `Zstandard.Version` return the version string of the library that was loaded, which confirms the right file is picked up.
-
-### WebAssembly
-Blazor WebAssembly works the same way, with one difference: a browser app links native code into the runtime at build time instead of loading a file. Install the `wasm-tools` workload, compile the same sources with the Emscripten it ships, and reference the archives from the project:
-
-```xml
-<ItemGroup>
-  <NativeFileReference Include="lz4.a" />
-  <NativeFileReference Include="libzstd.a" />
-</ItemGroup>
-```
-
-The wasm build matches a `DllImport` to a native reference by the file name without extension, so `lz4.a` and `libzstd.a` line up with the names the binding uses and nothing needs rewriting. WebAssembly is 32-bit, which the binding handles since it uses `nuint` for every `size_t`. [sandbox/BlazorWasm](sandbox/BlazorWasm) is a working example. Its `native/build.sh` builds the two archives with the Emscripten of the workload, and the app runs every API, including dictionaries and the `PipeWriter` based ones, through the native code on page load.
 
 Performance Tips
 ---

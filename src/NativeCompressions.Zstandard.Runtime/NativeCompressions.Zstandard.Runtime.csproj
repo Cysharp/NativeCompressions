@@ -33,6 +33,7 @@
     <ProjectReference Include="NativeCompressions.Zstandard.Runtime.maccatalyst-x64.csproj" />
     <ProjectReference Include="NativeCompressions.Zstandard.Runtime.ios-arm64.csproj" />
     <ProjectReference Include="NativeCompressions.Zstandard.Runtime.ios-x64.csproj" />
+    <!-- browser-wasm is not included. A browser app references NativeCompressions.Zstandard.Runtime.browser-wasm directly. -->
   </ItemGroup>
 
 </Project>
