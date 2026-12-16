@@ -12,6 +12,6 @@
   <Target Name="CheckNativeCompressionsOpenZLCatalystX64" BeforeTargets="PrepareForBuild"
           Condition="'$(_NativeCompressionsOpenZLCatalystX64Archive)' != ''">
     <Error Condition="!Exists('$(_NativeCompressionsOpenZLCatalystX64Archive)')"
-           Text="NativeCompressions.OpenZL.Runtime.maccatalyst-x64 is missing its Catalyst archive: $(_NativeCompressionsOpenZLCatalystX64Archive). Restore the package again." />
+           Text="NativeCompressions.OpenZL.Runtime.maccatalyst-x64 is missing its Catalyst archive: $(_NativeCompressionsOpenZLCatalystX64Archive). Delete the package from the NuGet packages folder and restore again." />
   </Target>
 </Project>
