@@ -68,5 +68,6 @@ The solution uses a multi-project structure with clear separation of concerns:
   - The test project targets net8.0, net9.0 and net11.0. The BCL Zstandard oracle tests and the fuzz regression tests compile only for net11.0.
   - `dotnet test -c Release -f net8.0 -p:TestCoreTfm=netstandard2.0` (or `netstandard2.1`) runs the tests against that netstandard build of the library (its own code paths for file handles and polyfills). CI runs both as separate steps.
 - Fuzz targets in `tests/NativeCompressions.Fuzz/` (SharpFuzz), replayed by the unit tests over seeds and mutations
+- `sandbox/WasmConsole` runs the round trips of `sandbox/BlazorWasm/WasmSmoke.cs` under Node.js, linked with the browser-wasm archives for net10.0 and net11.0. The browser-wasm job of `build-debug.yaml` publishes and runs it, which needs the `wasm-tools` and `wasm-tools-net10` workloads.
 - Benchmarks in `sandbox/Benchmark/` using BenchmarkDotNet
 - Profiling projects in `sandbox/Profiling/` for performance analysis

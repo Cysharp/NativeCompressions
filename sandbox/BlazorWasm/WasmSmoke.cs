@@ -5,7 +5,7 @@ using NativeCompressions;
 namespace BlazorWasm;
 
 // Round trips the simple API, Stream, PipeWriter and dictionaries through the native code.
-// Each line starts with "ok" or "FAIL" so the result can be read from the page or the browser console.
+// Each line starts with "ok" or "FAIL" so the result can be read from the page or the console.
 public static class WasmSmoke
 {
     public static IReadOnlyList<string> LastResults { get; private set; } = [];

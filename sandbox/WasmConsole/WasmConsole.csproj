@@ -1,0 +1,28 @@
+<Project>
+
+  <!-- The Sdk is imported explicitly so the browser-wasm targets at the end come after Sdk.targets.
+       They pick the archive by $(TargetFrameworkVersion), and Sdk.targets sets it. -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.WebAssembly" />
+
+  <PropertyGroup>
+    <!-- net10.0 links the 3.1.56 archives and net11.0 the 6.0.2 ones. net9.0 uses the same archives as net10.0. -->
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <!-- main.mjs imports _framework/dotnet.js by this name. -->
+    <WasmFingerprintAssets>false</WasmFingerprintAssets>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/NativeCompressions.LZ4.Core/NativeCompressions.LZ4.Core.csproj" />
+    <ProjectReference Include="../../src/NativeCompressions.Zstandard.Core/NativeCompressions.Zstandard.Core.csproj" />
+    <Compile Include="../BlazorWasm/WasmSmoke.cs" Link="WasmSmoke.cs" />
+  </ItemGroup>
+
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.WebAssembly" />
+
+  <!-- A ProjectReference does not import buildTransitive, so the targets of the browser-wasm Runtime packages are
+       imported from the repository, and this app links the same archives as an app with a package reference. -->
+  <Import Project="../../src/NativeCompressions.LZ4.Runtime/buildTransitive/NativeCompressions.LZ4.Runtime.browser-wasm.targets" />
+  <Import Project="../../src/NativeCompressions.Zstandard.Runtime/buildTransitive/NativeCompressions.Zstandard.Runtime.browser-wasm.targets" />
+
+</Project>
