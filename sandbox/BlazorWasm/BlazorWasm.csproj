@@ -1,4 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+<Project>
+
+  <!-- The Sdk is imported explicitly so the browser-wasm targets at the end come after Sdk.targets.
+       They pick the archive by $(TargetFrameworkVersion), and Sdk.targets sets it. -->
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.BlazorWebAssembly" />
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -9,24 +13,26 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.0-rc.1.26425.128" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.0-rc.1.26425.128" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.1" PrivateAssets="all" />
   </ItemGroup>
 
-  <!-- The managed binding only. The native code comes from the archives below, not from a Runtime package. -->
+  <!-- The managed binding only. The native code comes from the browser-wasm targets below. -->
   <ItemGroup>
     <ProjectReference Include="../../src/NativeCompressions.LZ4.Core/NativeCompressions.LZ4.Core.csproj" />
     <ProjectReference Include="../../src/NativeCompressions.Zstandard.Core/NativeCompressions.Zstandard.Core.csproj" />
   </ItemGroup>
 
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk.BlazorWebAssembly" />
+
   <!--
-    liblz4 and libzstd compiled to wasm with the Emscripten that the wasm-tools workload ships, see native/build.sh.
-    The file name without extension has to match the DllImport library name ("lz4" and "libzstd"),
-    that is how the wasm build maps a P/Invoke to a native reference.
+    These are the targets of the browser-wasm Runtime packages. A ProjectReference does not import buildTransitive,
+    so they are imported from the repository, and this app links the same archives as an app with a package reference.
+    The native build workflows commit the archives. To build them locally, for example for net11.0:
+      bash .github/scripts/build-browser-wasm.sh lz4 6.0.2 src/NativeCompressions.LZ4.Runtime/buildTransitive/browser-wasm/6.0.2
+      bash .github/scripts/build-browser-wasm.sh zstd 6.0.2 src/NativeCompressions.Zstandard.Runtime/buildTransitive/browser-wasm/6.0.2
   -->
-  <ItemGroup>
-    <NativeFileReference Include="native/lz4.a" />
-    <NativeFileReference Include="native/libzstd.a" />
-  </ItemGroup>
+  <Import Project="../../src/NativeCompressions.LZ4.Runtime/buildTransitive/NativeCompressions.LZ4.Runtime.browser-wasm.targets" />
+  <Import Project="../../src/NativeCompressions.Zstandard.Runtime/buildTransitive/NativeCompressions.Zstandard.Runtime.browser-wasm.targets" />
 
 </Project>
