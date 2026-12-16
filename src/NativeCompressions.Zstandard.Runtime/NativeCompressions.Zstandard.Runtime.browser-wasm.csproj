@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeContentInPack>true</IncludeContentInPack>
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+    <Description>Zstandard static native runtime for browser WebAssembly (Blazor WebAssembly) on .NET 9 and later.</Description>
+    <IsPackable>true</IsPackable>
+  </PropertyGroup>
+  <!-- The archives are not under runtimes/, because the SDK would copy them to the app output instead of linking them.
+       They sit next to the targets, which pick one by the app's target framework. -->
+  <ItemGroup>
+    <None Remove="runtimes/**;buildTransitive/**" />
+    <None Include="buildTransitive/browser-wasm/3.1.56/libzstd.a" Pack="true" PackagePath="buildTransitive/browser-wasm/3.1.56/" />
+    <None Include="buildTransitive/browser-wasm/6.0.2/libzstd.a" Pack="true" PackagePath="buildTransitive/browser-wasm/6.0.2/" />
+    <None Include="buildTransitive/NativeCompressions.Zstandard.Runtime.browser-wasm.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+</Project>

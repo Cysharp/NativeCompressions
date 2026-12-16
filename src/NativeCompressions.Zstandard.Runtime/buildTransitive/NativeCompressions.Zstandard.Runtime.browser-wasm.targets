@@ -1,0 +1,26 @@
+<Project>
+  <!-- A browser app (Blazor WebAssembly, or any app on Microsoft.NET.Sdk.WebAssembly) links native code into
+       dotnet.native.wasm when it builds, with the Emscripten of its wasm-tools workload. Each .NET version ships one
+       Emscripten, so the archive is picked by the app's target framework, from the set built with the Emscripten pack
+       of that version: 3.1.56 for net9.0 and net10.0, 6.0.2 for net11.0. A later .NET also gets the 6.0.2 set.
+       Emscripten does not guarantee that an archive links with a newer Emscripten, so a .NET with a new one needs a set
+       of its own. net8.0 is not supported, so nothing is added before net9.0.
+       The wasm build binds a P/Invoke to the native reference whose file name without extension is the DllImport
+       library name, so the archive is libzstd.a. On net11.0 the runtime pack has a libzstd.a of its own. This archive
+       comes before it on the link line, so every zstd symbol resolves to this one.
+       Set NativeCompressionsIncludeWasmArchives to false in the project file or Directory.Build.props, which come before
+       these targets, to link archives of your own instead. -->
+  <PropertyGroup Condition="'$(NativeCompressionsIncludeWasmArchives)' != 'false' and ('$(UsingMicrosoftNETSdkBlazorWebAssembly)' == 'true' or '$(UsingMicrosoftNETSdkWebAssembly)' == 'true') and '$(TargetFrameworkIdentifier)' == '.NETCoreApp' and '$(TargetFrameworkVersion)' != ''">
+    <_NativeCompressionsZstandardBrowserWasmEmscripten Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion)', '9.0')) and $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '11.0'))">3.1.56</_NativeCompressionsZstandardBrowserWasmEmscripten>
+    <_NativeCompressionsZstandardBrowserWasmEmscripten Condition="$([MSBuild]::VersionGreaterThanOrEquals('$(TargetFrameworkVersion)', '11.0'))">6.0.2</_NativeCompressionsZstandardBrowserWasmEmscripten>
+    <_NativeCompressionsZstandardBrowserWasmArchive Condition="'$(_NativeCompressionsZstandardBrowserWasmEmscripten)' != ''">$(MSBuildThisFileDirectory)browser-wasm/$(_NativeCompressionsZstandardBrowserWasmEmscripten)/libzstd.a</_NativeCompressionsZstandardBrowserWasmArchive>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_NativeCompressionsZstandardBrowserWasmArchive)' != ''">
+    <NativeFileReference Include="$(_NativeCompressionsZstandardBrowserWasmArchive)" />
+  </ItemGroup>
+  <Target Name="CheckNativeCompressionsZstandardBrowserWasm" BeforeTargets="PrepareForBuild"
+          Condition="'$(_NativeCompressionsZstandardBrowserWasmArchive)' != ''">
+    <Error Condition="!Exists('$(_NativeCompressionsZstandardBrowserWasmArchive)')"
+           Text="NativeCompressions.Zstandard.Runtime.browser-wasm is missing its archive: $(_NativeCompressionsZstandardBrowserWasmArchive). Delete the package from the NuGet packages folder and restore again." />
+  </Target>
+</Project>
