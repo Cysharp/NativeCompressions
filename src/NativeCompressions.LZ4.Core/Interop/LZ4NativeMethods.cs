@@ -133,6 +133,9 @@ namespace NativeCompressions.Interop
         ///         the receiving decompression function should provide
         ///         a dstCapacity which is &gt; decompressedSize, by at least 1 byte.
         ///         See https://github.com/lz4/lz4/issues/859 for details
+        /// 
+        ///  Note 3 : 32-bit only : when 'dst' lies less than LZ4_compressBound(*srcSizePtr) bytes
+        ///           below the end of the address space, less input may be read.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "LZ4_compress_destSize", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4_compress_destSize(byte* src, byte* dst, int* srcSizePtr, int targetDstSize);
@@ -258,7 +261,7 @@ namespace NativeCompressions.Interop
         ///   The dictionary will only remain attached to the working stream through the
         ///   first compression call, at the end of which it is cleared.
         ///  @dictionaryStream stream (and source buffer) must remain in-place / accessible / unchanged
-        ///   through the completion of the compression session.
+        ///   through the completion of the compression session, and must not alias @workingStream.
         /// 
         ///   Note: there is no equivalent LZ4_attach_*() method on the decompression side
         ///   because there is no initialization cost, hence no need to share the cost across multiple sessions.
@@ -404,6 +407,24 @@ namespace NativeCompressions.Interop
         public static extern int LZ4_decompress_safe_partial_usingDict(byte* src, byte* dst, int compressedSize, int targetOutputSize, int maxOutputSize, byte* dictStart, int dictSize);
 
         /// <summary>
+        ///  LZ4_decompress_incomplete() : v1.12.0+ (experimental)
+        ///   Decompresses the beginning of a block, while the rest is not available yet :
+        ///   `*srcSizePtr` bytes at `src`, into `dst` of size `dstCapacity`.
+        ///   Decoding stops before the first sequence it can't decode : not entirely within input,
+        ///   not fitting into `dstCapacity`, or invalid (left to the regular decoder, which reports the error).
+        ///   The block's last literals are never decoded, even when input contains the whole block :
+        ///   decoding resumes from the updated `*srcSizePtr` (this function again, then a regular decoder),
+        ///   with history extended by the decoded bytes (see LZ4_decompress_safe_continue()).
+        ///   `dictStart`, `dictSize` : history, as for LZ4_decompress_safe_usingDict() (can be NULL, 0).
+        ///  @return : the number of bytes decoded into `dst` (0 : more input is needed),
+        ///            `*srcSizePtr` being updated to the size of their compressed sequences ;
+        ///            or -1 (invalid parameters).
+        ///   Note : bytes of `dst` beyond the decoded size can be modified.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "LZ4_decompress_incomplete", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern int LZ4_decompress_incomplete(byte* src, byte* dst, int* srcSizePtr, int dstCapacity, byte* dictStart, int dictSize);
+
+        /// <summary>
         ///  LZ4_initStream() : v1.9.0+
         ///   An LZ4_stream_t structure must be initialized at least once.
         ///   This is automatically done when invoking LZ4_createStream(),
@@ -421,33 +442,6 @@ namespace NativeCompressions.Interop
         [DllImport(__DllName, EntryPoint = "LZ4_initStream", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern LZ4_stream_u* LZ4_initStream(void* stateBuffer, nuint size);
 
-        /// <summary>
-        ///  Obsolete LZ4_decompress_fast variants (since v1.9.0) :
-        ///   These functions used to be faster than LZ4_decompress_safe(),
-        ///   but this is no longer the case. They are now slower.
-        ///   This is because LZ4_decompress_fast() doesn't know the input size,
-        ///   and therefore must progress more cautiously into the input buffer to not read beyond the end of block.
-        ///   On top of that `LZ4_decompress_fast()` is not protected vs malformed or malicious inputs, making it a security liability.
-        ///   As a consequence, LZ4_decompress_fast() is strongly discouraged, and deprecated.
-        /// 
-        ///   The last remaining LZ4_decompress_fast() specificity is that
-        ///   it can decompress a block without knowing its compressed size.
-        ///   Such functionality can be achieved in a more secure manner
-        ///   by employing LZ4_decompress_safe_partial().
-        /// 
-        ///   Parameters:
-        ///   originalSize : is the uncompressed size to regenerate.
-        ///                  `dst` must be already allocated, its size must be &gt;= 'originalSize' bytes.
-        ///  @return : number of bytes read from source buffer (== compressed size).
-        ///            The function expects to finish at block's end exactly.
-        ///            If the source stream is detected malformed, the function stops decoding and returns a negative result.
-        ///   note : LZ4_decompress_fast*() requires originalSize. Thanks to this information, it never writes past the output buffer.
-        ///          However, since it doesn't know its 'src' size, it may read an unknown amount of input, past input buffer bounds.
-        ///          Also, since match offsets are not validated, match reads from 'src' may underflow too.
-        ///          These issues never happen if input (compressed) data is correct.
-        ///          But they may happen if input data is invalid (error or intentional tampering).
-        ///          As a consequence, use these functions in trusted environments with trusted data **only**.
-        /// </summary>
         [DllImport(__DllName, EntryPoint = "LZ4_decompress_fast", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4_decompress_fast(byte* src, byte* dst, int originalSize);
 
@@ -459,8 +453,8 @@ namespace NativeCompressions.Interop
 
         /// <summary>
         ///  LZ4_resetStream() : deprecated (v1.11.0)
-        ///   LZ4_resetStream(s) is replaced by LZ4_initStream(s, sizeof(*s)) : same behavior, @s may contain garbage.
-        ///   To start a new stream on an already initialized state, LZ4_resetStream_fast(s) is faster.
+        ///   Use LZ4_initStream(s, sizeof(*s)) to initialize a state,
+        ///   and LZ4_resetStream_fast(s) to start a new stream on an already initialized state.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "LZ4_resetStream", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern void LZ4_resetStream(LZ4_stream_u* streamPtr);
@@ -483,9 +477,6 @@ namespace NativeCompressions.Interop
         [DllImport(__DllName, EntryPoint = "LZ4_compress_limitedOutput_continue", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4_compress_limitedOutput_continue(LZ4_stream_u* LZ4_streamPtr, byte* source, byte* dest, int inputSize, int maxOutputSize);
 
-        [DllImport(__DllName, EntryPoint = "LZ4_uncompress", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern int LZ4_uncompress(byte* source, byte* dest, int outputSize);
-
         [DllImport(__DllName, EntryPoint = "LZ4_uncompress_unknownOutputSize", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4_uncompress_unknownOutputSize(byte* source, byte* dest, int isize_, int maxOutputSize);
 
@@ -503,6 +494,9 @@ namespace NativeCompressions.Interop
 
         [DllImport(__DllName, EntryPoint = "LZ4_decompress_safe_withPrefix64k", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4_decompress_safe_withPrefix64k(byte* src, byte* dst, int compressedSize, int maxDstSize);
+
+        [DllImport(__DllName, EntryPoint = "LZ4_uncompress", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern int LZ4_uncompress(byte* source, byte* dest, int outputSize);
 
         [DllImport(__DllName, EntryPoint = "LZ4_decompress_fast_withPrefix64k", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4_decompress_fast_withPrefix64k(byte* src, byte* dst, int originalSize);
@@ -564,10 +558,11 @@ namespace NativeCompressions.Interop
 
         /// <summary>
         ///  LZ4_resetStreamHC_fast() : v1.9.0+
-        ///   When an LZ4_streamHC_t is known to be in a internally coherent state,
+        ///   When an LZ4_streamHC_t is known to be in an internally coherent state,
         ///   it can be prepared for a new compression with almost no work, instead of
         ///   the full, expensive reset that is required when the stream is in an
         ///   indeterminate state (i.e., the initialization performed by LZ4_initStreamHC()).
+        ///   It is not compatible with memory regions containing garbage data.
         /// 
         ///   LZ4_streamHCs are guaranteed to be in a valid state when:
         ///   - returned from LZ4_createStreamHC()
@@ -630,14 +625,16 @@ namespace NativeCompressions.Interop
         ///   Alternatively, the provided dictionary stream pointer may be NULL, in which
         ///   case any existing dictionary stream is unset.
         /// 
-        ///   A dictionary should only be attached to a stream without any history (i.e.,
-        ///   a stream that has just been reset).
+        ///   If a dictionary is provided, it replaces any pre-existing stream history.
+        ///   The dictionary contents are the only history that can be referenced and
+        ///   logically immediately precede the data compressed in the first subsequent
+        ///   compression call.
         /// 
         ///   The dictionary will remain attached to the working stream only for the
         ///   current stream session. Calls to LZ4_resetStreamHC_fast() or LZ4_initStreamHC()
         ///   will remove the dictionary context association from the working stream. The dictionary
         ///   stream (and source buffer) must remain in-place / accessible / unchanged
-        ///   through the lifetime of the stream session.
+        ///   through the lifetime of the stream session, and must not alias working_stream.
         /// </summary>
         [DllImport(__DllName, EntryPoint = "LZ4_attach_HC_dictionary", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern void LZ4_attach_HC_dictionary(LZ4_streamHC_u* working_stream, LZ4_streamHC_u* dictionary_stream);
@@ -733,6 +730,7 @@ namespace NativeCompressions.Interop
         ///  LZ4F_compressFrameBound() :
         ///   Returns the maximum possible compressed size with LZ4F_compressFrame() given srcSize and preferences.
         ///  `preferencesPtr` is optional. It can be replaced by NULL, in which case, the function will assume default preferences.
+        ///   When provided, `preferencesPtr` must be initialized and contain valid enum values.
         ///   Note : this result is only usable with LZ4F_compressFrame().
         ///          It may also be relevant to LZ4F_compressUpdate() _only if_ no flush() operation is ever performed.
         /// </summary>
@@ -800,6 +798,7 @@ namespace NativeCompressions.Interop
         ///   one must check if there is enough remaining capacity before each invocation, using LZ4F_compressBound().
         ///  @return is always the same for a srcSize and prefsPtr.
         ///   prefsPtr is optional : when NULL is provided, preferences will be set to cover worst case scenario.
+        ///   When provided, prefsPtr must be initialized and contain valid enum values.
         ///   tech details :
         ///  @return if automatic flushing is not enabled, counts (srcSize / blockSize + 1) blocks, stored uncompressed :
         ///   internal buffer might already be filled by up to (blockSize-1) bytes, emitted as a separate partial block
@@ -931,12 +930,19 @@ namespace NativeCompressions.Interop
         ///      and not yet read enough information to decode the header,
         ///      LZ4F_getFrameInfo() will fail.
         /// 
+        ///   3) After a frame has ended, with no input (*srcSizePtr == 0) (v1.12.0+) :
+        ///      it provides the parameters of the frame that just ended, and returns 0.
+        ///      This lasts until LZ4F_decompress() starts reading the next frame,
+        ///      or until LZ4F_resetDecompressionContext().
+        ///      With input, it decodes the header of the next frame, as in 1).
+        /// 
         ///   The number of bytes consumed from srcBuffer will be updated in *srcSizePtr (necessarily &lt;= original value).
         ///   LZ4F_getFrameInfo() only consumes bytes when decoding has not yet started,
         ///   and when decoding the header has been successful.
         ///   Decompression must then resume from (srcBuffer + *srcSizePtr).
         /// 
         ///  @return : a hint about how many srcSize bytes LZ4F_decompress() expects for next call,
+        ///            0 after the end of a frame (situation 3),
         ///            or an error code which can be tested using LZ4F_isError().
         ///   note 1 : in case of error, dctx is not modified. Decoding operation can resume from beginning safely.
         ///   note 2 : frame parameters are *copied into* an already allocated LZ4F_frameInfo_t structure.
@@ -1082,6 +1088,27 @@ namespace NativeCompressions.Interop
         [DllImport(__DllName, EntryPoint = "LZ4F_compressBegin_usingCDict", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern nuint LZ4F_compressBegin_usingCDict(LZ4F_cctx_s* cctx, void* dstBuffer, nuint dstCapacity, LZ4F_CDict_s* cdict, LZ4F_preferences_t* prefsPtr);
 
+        /// <summary>
+        ///  LZ4F_encodeError() : v1.12.0+
+        ///   Encode an LZ4F_ErrorEnum value into an LZ4F_errorCode_t return value.
+        ///  @return : 0 for LZ4F_OK_NoError, otherwise an error code testable with LZ4F_isError().
+        ///            Out-of-range values (&gt;= LZ4F_ERROR_maxCode or negative) map to LZ4F_ERROR_GENERIC.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "LZ4F_encodeError", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern nuint LZ4F_encodeError(LZ4F_ErrorEnum code);
+
+        /// <summary>
+        ///  LZ4F_setProgressiveDecoding() : v1.12.0+ (experimental)
+        ///   @enable != 0 : LZ4F_decompress() outputs the first block of each frame as it arrives,
+        ///   instead of once received entirely : lower latency when input arrives slowly by segments (pipe, network).
+        ///   Next blocks, and blocks with a checksum (verified before output), are output once received entirely.
+        ///   Cost : about 5% more instructions to decode the first block, when it arrives by segments ;
+        ///          128 KB more memory with independent blocks.
+        ///   Default : disabled. The setting remains for next frames ; it takes effect at the start of a frame.
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "LZ4F_setProgressiveDecoding", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern void LZ4F_setProgressiveDecoding(LZ4F_dctx_s* dctx, uint enable);
+
 
     }
 
@@ -1142,8 +1169,8 @@ namespace NativeCompressions.Interop
         public uint nextToUpdate;
         public short compressionLevel;
         public sbyte favorDecSpeed;
-        public LZ4HC_CCtx_internal* dictCtx;
         public sbyte hasWorkspace;
+        public LZ4HC_CCtx_internal* dictCtx;
     }
 
     [StructLayout(LayoutKind.Explicit)]
@@ -1160,7 +1187,7 @@ namespace NativeCompressions.Interop
     ///   makes it possible to set or read frame parameters.
     ///   Structure must be first init to 0, using memset() or LZ4F_INIT_FRAMEINFO,
     ///   setting all parameters to default.
-    ///   It's then possible to update selectively some parameters
+    ///   It's then possible to update selectively some parameters, using valid enum values.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public unsafe partial struct LZ4F_frameInfo_t
@@ -1241,17 +1268,44 @@ namespace NativeCompressions.Interop
         public void* opaqueState;
     }
 
+    /// <summary>
+    ///  @internal
+    ///  @brief Structure for XXH32 streaming API.
+    /// 
+    ///  @note This is only defined when @ref XXH_STATIC_LINKING_ONLY,
+    ///  @ref XXH_INLINE_ALL, or @ref XXH_IMPLEMENTATION is defined. Otherwise it is
+    ///  an opaque type. This allows fields to safely be changed.
+    /// 
+    ///  Typedef'd to @ref XXH32_state_t.
+    ///  Do not access the members of this struct directly.
+    ///  @see XXH64_state_s, XXH3_state_s
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public unsafe partial struct XXH32_state_s
     {
+        /// <summary>
+        /// &lt; Total length hashed, modulo 2^32
+        /// </summary>
         public uint total_len_32;
+        /// <summary>
+        /// &lt; Whether the hash is &gt;= 16 (handles @ref total_len_32 overflow)
+        /// </summary>
         public uint large_len;
-        public uint v1;
-        public uint v2;
-        public uint v3;
-        public uint v4;
-        public fixed uint mem32[4];
-        public uint memsize;
+        /// <summary>
+        /// &lt; Accumulator lanes
+        /// </summary>
+        public fixed uint acc[4];
+        /// <summary>
+        /// &lt; Internal buffer for partial reads.
+        /// </summary>
+        public fixed byte buffer[16];
+        /// <summary>
+        /// &lt; Amount of data in @ref buffer
+        /// </summary>
+        public uint bufferedSize;
+        /// <summary>
+        /// &lt; Reserved field. Do not read nor write to it.
+        /// </summary>
         public uint reserved;
     }
 
@@ -1313,7 +1367,7 @@ namespace NativeCompressions.Interop
         public byte* outBuff;
         public LZ4F_BlockCompressMode_e mode;
         public nuint cSize;
-        public int done;
+        public int pending;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -1321,6 +1375,7 @@ namespace NativeCompressions.Interop
     {
         public LZ4F_CustomMem cmem;
         public LZ4F_pool_s* pool;
+        public LZ4F_pool_s* hPool;
         public uint poolRequested;
         public void** states;
         public uint nbStates;
@@ -1346,6 +1401,7 @@ namespace NativeCompressions.Interop
         public LZ4F_CDict_s* cdict;
         public nuint blockSize;
         public nuint jobSize;
+        public XXH32_state_s* xxh;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -1362,6 +1418,14 @@ namespace NativeCompressions.Interop
         public nuint tmpInCapacity;
         public nuint tmpInSize;
         public nuint tmpInTarget;
+        public uint progressive;
+        public uint progressiveFrame;
+        public nuint tmpInDecoded;
+        public nuint tmpInNextDecode;
+        public nuint blockDecoded;
+        public byte* blockDict;
+        public nuint blockDictSize;
+        public uint blockNb;
         public byte* tmpOutBuffer;
         public byte* dict;
         public nuint dictSize;
@@ -1372,6 +1436,8 @@ namespace NativeCompressions.Interop
         public XXH32_state_s blockChecksum;
         public int skipBlockChecksum;
         public int skipContentChecksum;
+        public uint frameEnded;
+        public nuint nextSrcSizeHint;
         public fixed byte header[19];
     }
 
@@ -1409,6 +1475,37 @@ namespace NativeCompressions.Interop
         LZ4F_skippableFrame = 1,
     }
 
+    public enum LZ4F_ErrorEnum : uint
+    {
+        LZ4F_OK_NoError = 0,
+        LZ4F_ERROR_GENERIC = 1,
+        LZ4F_ERROR_maxBlockSize_invalid = 2,
+        LZ4F_ERROR_blockMode_invalid = 3,
+        LZ4F_ERROR_parameter_invalid = 4,
+        LZ4F_ERROR_compressionLevel_invalid = 5,
+        LZ4F_ERROR_headerVersion_wrong = 6,
+        LZ4F_ERROR_blockChecksum_invalid = 7,
+        LZ4F_ERROR_reservedFlag_set = 8,
+        LZ4F_ERROR_allocation_failed = 9,
+        LZ4F_ERROR_srcSize_tooLarge = 10,
+        LZ4F_ERROR_dstCapacity_tooSmall = 11,
+        LZ4F_ERROR_frameHeader_incomplete = 12,
+        LZ4F_ERROR_frameType_unknown = 13,
+        LZ4F_ERROR_frameSize_wrong = 14,
+        LZ4F_ERROR_srcPtr_wrong = 15,
+        LZ4F_ERROR_decompressionFailed = 16,
+        LZ4F_ERROR_headerChecksum_invalid = 17,
+        LZ4F_ERROR_contentChecksum_invalid = 18,
+        LZ4F_ERROR_frameDecoding_alreadyStarted = 19,
+        LZ4F_ERROR_compressionState_uninitialized = 20,
+        LZ4F_ERROR_parameter_null = 21,
+        LZ4F_ERROR_io_write = 22,
+        LZ4F_ERROR_io_read = 23,
+        LZ4F_ERROR_decompressionState_needsReset = 24,
+        LZ4F_ERROR_maxCode = 25,
+        _LZ4F_dummy_error_enum_for_c89_never_used = 26,
+    }
+
     public enum LZ4F_BlockCompressMode_e : uint
     {
         LZ4B_COMPRESSED = 0,
@@ -1435,6 +1532,7 @@ namespace NativeCompressions.Interop
         dstage_getSuffix = 8,
         dstage_getSFrameSize = 9,
         dstage_skipSkippable = 10,
+        dstage_error = 11,
     }
 
 
