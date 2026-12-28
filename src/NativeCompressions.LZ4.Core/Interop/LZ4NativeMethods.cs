@@ -407,24 +407,6 @@ namespace NativeCompressions.Interop
         public static extern int LZ4_decompress_safe_partial_usingDict(byte* src, byte* dst, int compressedSize, int targetOutputSize, int maxOutputSize, byte* dictStart, int dictSize);
 
         /// <summary>
-        ///  LZ4_decompress_incomplete() : v1.12.0+ (experimental)
-        ///   Decompresses the beginning of a block, while the rest is not available yet :
-        ///   `*srcSizePtr` bytes at `src`, into `dst` of size `dstCapacity`.
-        ///   Decoding stops before the first sequence it can't decode : not entirely within input,
-        ///   not fitting into `dstCapacity`, or invalid (left to the regular decoder, which reports the error).
-        ///   The block's last literals are never decoded, even when input contains the whole block :
-        ///   decoding resumes from the updated `*srcSizePtr` (this function again, then a regular decoder),
-        ///   with history extended by the decoded bytes (see LZ4_decompress_safe_continue()).
-        ///   `dictStart`, `dictSize` : history, as for LZ4_decompress_safe_usingDict() (can be NULL, 0).
-        ///  @return : the number of bytes decoded into `dst` (0 : more input is needed),
-        ///            `*srcSizePtr` being updated to the size of their compressed sequences ;
-        ///            or -1 (invalid parameters).
-        ///   Note : bytes of `dst` beyond the decoded size can be modified.
-        /// </summary>
-        [DllImport(__DllName, EntryPoint = "LZ4_decompress_incomplete", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern int LZ4_decompress_incomplete(byte* src, byte* dst, int* srcSizePtr, int dstCapacity, byte* dictStart, int dictSize);
-
-        /// <summary>
         ///  LZ4_initStream() : v1.9.0+
         ///   An LZ4_stream_t structure must be initialized at least once.
         ///   This is automatically done when invoking LZ4_createStream(),
@@ -743,6 +725,18 @@ namespace NativeCompressions.Interop
         /// </summary>
         [DllImport(__DllName, EntryPoint = "LZ4F_compressionLevel_max", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern int LZ4F_compressionLevel_max();
+
+        /// <summary>
+        ///  LZ4F_getBlockSize() : stable since v1.12.0 (experimental since v1.9.0)
+        ///  @return, in scalar format (size_t),
+        ///           the maximum block size associated with @blockSizeID :
+        ///           64 KB, 256 KB, 1 MB or 4 MB for LZ4F_max64KB to LZ4F_max4MB,
+        ///           the library's default block size (currently 64 KB) for LZ4F_default,
+        ///           or an error code (can be tested using LZ4F_isError()) if @blockSizeID is invalid.
+        ///   Note : the parameter type is LZ4F_blockSizeID_t since v1.9.4 (formerly unsigned).
+        /// </summary>
+        [DllImport(__DllName, EntryPoint = "LZ4F_getBlockSize", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
+        public static extern nuint LZ4F_getBlockSize(LZ4F_blockSizeID_t blockSizeID);
 
         [DllImport(__DllName, EntryPoint = "LZ4F_getVersion", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern uint LZ4F_getVersion();
@@ -1087,27 +1081,6 @@ namespace NativeCompressions.Interop
         /// </summary>
         [DllImport(__DllName, EntryPoint = "LZ4F_compressBegin_usingCDict", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
         public static extern nuint LZ4F_compressBegin_usingCDict(LZ4F_cctx_s* cctx, void* dstBuffer, nuint dstCapacity, LZ4F_CDict_s* cdict, LZ4F_preferences_t* prefsPtr);
-
-        /// <summary>
-        ///  LZ4F_encodeError() : v1.12.0+
-        ///   Encode an LZ4F_ErrorEnum value into an LZ4F_errorCode_t return value.
-        ///  @return : 0 for LZ4F_OK_NoError, otherwise an error code testable with LZ4F_isError().
-        ///            Out-of-range values (&gt;= LZ4F_ERROR_maxCode or negative) map to LZ4F_ERROR_GENERIC.
-        /// </summary>
-        [DllImport(__DllName, EntryPoint = "LZ4F_encodeError", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern nuint LZ4F_encodeError(LZ4F_ErrorEnum code);
-
-        /// <summary>
-        ///  LZ4F_setProgressiveDecoding() : v1.12.0+ (experimental)
-        ///   @enable != 0 : LZ4F_decompress() outputs the first block of each frame as it arrives,
-        ///   instead of once received entirely : lower latency when input arrives slowly by segments (pipe, network).
-        ///   Next blocks, and blocks with a checksum (verified before output), are output once received entirely.
-        ///   Cost : about 5% more instructions to decode the first block, when it arrives by segments ;
-        ///          128 KB more memory with independent blocks.
-        ///   Default : disabled. The setting remains for next frames ; it takes effect at the start of a frame.
-        /// </summary>
-        [DllImport(__DllName, EntryPoint = "LZ4F_setProgressiveDecoding", CallingConvention = CallingConvention.Cdecl, ExactSpelling = true)]
-        public static extern void LZ4F_setProgressiveDecoding(LZ4F_dctx_s* dctx, uint enable);
 
 
     }
