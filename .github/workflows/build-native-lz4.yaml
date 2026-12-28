@@ -1,4 +1,4 @@
-name: Build-Native-LZ4
+﻿name: Build-Native-LZ4
 
 # Follow LZ4 latest release by cron update
 # 1.  Check for LZ4 updates - compare submodule commit ID with latest release commit
@@ -6,7 +6,7 @@ name: Build-Native-LZ4
 # 2". If changes exist, update submodule after checkout in each build job, build and upload artifacts
 # 3.  Upload packages to GitHub Actions summary
 # 4.  If the submodule or generated binaries differ, create or update the release's PR.
-#     Binary-only differences (submodule unchanged) only open a PR on a workflow_dispatch run, to avoid Windows hosted runner changes and wasm-tools workload updates affecting the binaries.
+#     Binary-only differences (submodule unchanged) only open a PR on a workflow_dispatch run, to avoid hosted runner image changes and wasm-tools workload updates affecting the binaries.
 #     PR includes following changes.
 #     - Commit that updates the submodule
 #     - Commit that lz4 dynamic lib artifacts placed in src/NativeCompressions.LZ4.Runtime/runtimes/{platform_name}/native/{lib}
@@ -33,90 +33,19 @@ jobs:
     if: ${{ needs.check_new_release.outputs.needs_update == 'true' || github.event_name == 'workflow_dispatch' }}
     strategy:
       matrix:
-        arch: [x64]
         include:
           - arch: x64
-            platform: x64
-            msys_env: MINGW64
-    permissions:
-      contents: read
-    runs-on: windows-2025
-    timeout-minutes: 5
-    steps:
-      - uses: Cysharp/Actions/.github/actions/checkout@main
-        with:
-          submodules: recursive
-          fetch-depth: 1
-      - name: Update submodule to latest release
-        if: ${{ needs.check_new_release.outputs.needs_update == 'true' }}
-        env:
-          LATEST_TAG: ${{ needs.check_new_release.outputs.latest_tag }}
-        shell: bash
-        run: |
-          cd lz4
-            git fetch --tags
-            git checkout "${LATEST_TAG}"
-          cd ..
-          echo "Updated lz4 submodule to ${LATEST_TAG}"
-      - name: Setup MSYS2
-        uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
-        with:
-          msystem: ${{ matrix.msys_env }}
-          update: true
-          install: >-
-            ${{ matrix.arch == 'x64' && 'mingw-w64-x86_64-gcc mingw-w64-x86_64-make' || 'mingw-w64-clang-aarch64-gcc mingw-w64-clang-aarch64-make' }}
-            make
-      - name: Build DLL
-        shell: msys2 {0}
-        env:
-          # CFLAGS comes from the environment, on the command line it would replace the -O3 the Makefile adds.
-          CFLAGS: -fstack-protector-strong
-          LDFLAGS: -Wl,--no-insert-timestamp
-        run: |
-          cd lz4/lib
-          make liblz4 MULTITHREAD=0 SRCFILES="lz4.c lz4hc.c lz4frame.c xxhash.c" -j "$(nproc)"
-          ls -la *.dll
-          file -L *.dll
-      - name: Verify hardening
-        shell: msys2 {0}
-        run: |
-          dll=lz4/lib/liblz4.dll
-          # mingw-w64 has the stack protector in its static CRT, so no libssp or other extra DLL may show up.
-          imports="$(objdump -p "${dll}" | awk '/DLL Name:/ { print $NF }')"
-          echo "${imports}"
-          if [ -z "${imports}" ]; then
-            echo "::error::${dll} has no import table"
-            exit 1
-          fi
-          if echo "${imports}" | grep -v -i -E '^(KERNEL32|msvcrt|api-ms-win-crt-[a-z0-9-]+)\.dll$'; then
-            echo "::error::${dll} imports a DLL other than KERNEL32.dll, msvcrt.dll and api-ms-win-crt-*.dll"
-            exit 1
-          fi
-          if ! nm "${dll}" | grep __stack_chk_fail; then
-            echo "::error::${dll} has no __stack_chk_fail, the stack protector is missing"
-            exit 1
-          fi
-      - name: Prepare artifacts
-        shell: bash
-        run: |
-          mkdir -p artifacts/win-${{ matrix.arch }}
-          cp lz4/lib/liblz4.dll artifacts/win-${{ matrix.arch }}/lz4.dll
-      - name: Upload Windows artifacts
-        uses: Cysharp/Actions/.github/actions/upload-artifact@main
-        with:
-          name: lz4-win-${{ matrix.arch }}
-          path: artifacts/win-${{ matrix.arch }}/*
-          if-no-files-found: error
-
-  build-windows-arm64:
-    needs: [check_new_release]
-    if: ${{ needs.check_new_release.outputs.needs_update == 'true' || github.event_name == 'workflow_dispatch' }}
+            triple: x86_64-w64-mingw32
+          - arch: arm64
+            triple: aarch64-w64-mingw32
     permissions:
       contents: read
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env:
       LLVM_MINGW_IMAGE: mstorsjo/llvm-mingw:20261104@sha256:b2a697af8fc50c5cc56011143453d02168ccfcff635d12ca76a1c363f5f6b0c6
+      ARCH: ${{ matrix.arch }}
+      TRIPLE: ${{ matrix.triple }}
     steps:
       - uses: Cysharp/Actions/.github/actions/checkout@main
         with:
@@ -141,7 +70,7 @@ jobs:
             bash -c "cd /work/lz4/lib && \
               make liblz4 MULTITHREAD=0 MCM_LDFLAGS= \
               TARGET_OS=Windows_NT LIBLZ4_NAME=lz4 \
-              CC=aarch64-w64-mingw32-gcc WINDRES=aarch64-w64-mingw32-windres \
+              CC=${TRIPLE}-gcc WINDRES=${TRIPLE}-windres \
               SRCFILES='lz4.c lz4hc.c lz4frame.c xxhash.c'"
           file -L lz4/lib/lz4.dll
       # The host binutils cannot read an ARM64 DLL, so the tools come from the same image.
@@ -149,14 +78,15 @@ jobs:
         run: |
           dll=lz4/lib/lz4.dll
           # mingw-w64 has the stack protector in its static CRT, so no libssp or other extra DLL may show up.
+          # msvcrt.dll would mean the image no longer links the UCRT.
           imports="$(docker run --rm -v "$PWD:/work" "${LLVM_MINGW_IMAGE}" llvm-objdump -p "/work/${dll}" | awk '/DLL Name:/ { print $NF }')"
           echo "${imports}"
           if [ -z "${imports}" ]; then
             echo "::error::${dll} has no import table"
             exit 1
           fi
-          if echo "${imports}" | grep -v -i -E '^(KERNEL32|msvcrt|api-ms-win-crt-[a-z0-9-]+)\.dll$'; then
-            echo "::error::${dll} imports a DLL other than KERNEL32.dll, msvcrt.dll and api-ms-win-crt-*.dll"
+          if echo "${imports}" | grep -v -i -E '^(KERNEL32|api-ms-win-crt-[a-z0-9-]+)\.dll$'; then
+            echo "::error::${dll} imports a DLL other than KERNEL32.dll and api-ms-win-crt-*.dll"
             exit 1
           fi
           if ! docker run --rm -v "$PWD:/work" "${LLVM_MINGW_IMAGE}" llvm-nm "/work/${dll}" | grep __stack_chk_fail; then
@@ -165,13 +95,13 @@ jobs:
           fi
       - name: Prepare artifacts
         run: |
-          mkdir -p artifacts/win-arm64
-          cp lz4/lib/lz4.dll artifacts/win-arm64/
+          mkdir -p "artifacts/win-${ARCH}"
+          cp lz4/lib/lz4.dll "artifacts/win-${ARCH}/"
       - name: Upload artifacts
         uses: Cysharp/Actions/.github/actions/upload-artifact@main
         with:
-          name: lz4-win-arm64
-          path: artifacts/win-arm64/*
+          name: lz4-win-${{ matrix.arch }}
+          path: artifacts/win-${{ matrix.arch }}/*
           if-no-files-found: error
 
   build-linux:
@@ -676,7 +606,6 @@ jobs:
       [
         check_new_release,
         build-windows,
-        build-windows-arm64,
         build-linux,
         build-linux-musl,
         build-macos,

@@ -12,6 +12,11 @@ trim_trailing_whitespace = true
 # Visual Studio Spell checker configs (https://learn.microsoft.com/en-us/visualstudio/ide/text-spell-checker?view=vs-2022#how-to-customize-the-spell-checker)
 spelling_exclusion_path  = ./exclusion.dic
 
+[*.yaml]
+indent_size = 2
+charset = utf-8-bom
+end_of_line = unset
+
 [*.cs]
 indent_size = 4
 charset = utf-8-bom
