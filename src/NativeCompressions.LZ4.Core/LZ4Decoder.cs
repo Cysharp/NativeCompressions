@@ -27,8 +27,8 @@ public sealed unsafe class LZ4Decoder : IDisposable
     LZ4Dictionary.Lease dictionary;
     bool frameInProgress; // tracked here so the layout of the native context is never read
 
-    // lz4 failed. lz4frame cannot resume a context after an error, calling it again reads and writes out of bounds,
-    // so every call answers InvalidData without reaching lz4 until Reset.
+    // lz4 failed. lz4frame cannot resume a context after an error. Before v1.12.0 calling it again read and wrote out of bounds,
+    // since then it refuses the context until it is reset. Every call answers InvalidData without reaching lz4 until Reset.
     bool faulted;
 
     // The header that GetFrameInfo decoded for the frame in progress.
@@ -128,13 +128,15 @@ public sealed unsafe class LZ4Decoder : IDisposable
     /// initializes the decompression context for subsequent <see cref="Decompress(ReadOnlySpan{byte}, Span{byte}, out int, out int)"/> calls.
     /// The bytes consumed should be skipped from the source when calling <see cref="Decompress(ReadOnlySpan{byte}, Span{byte}, out int, out int)"/>.
     /// Calling it again for the same frame returns the same information and consumes nothing.
+    /// After a frame ended, an empty source returns the information of that frame and consumes nothing, until the next frame
+    /// begins or the decoder is reset. This needs lz4 v1.12.0, which is the bundled version. An older library throws <see cref="LZ4Exception"/>.
     /// </remarks>
     public LZ4FrameInfo GetFrameInfo(ReadOnlySpan<byte> source, out int bytesConsumed)
     {
         var context = GetContext();
         if (faulted) throw new LZ4Exception("The decoder failed on invalid data. Call Reset before reusing it.");
 
-        // lz4frame answers a second call by running the context forward, which takes it past the point
+        // Before v1.12.0 lz4frame answered a second call by running the context forward, which took it past the point
         // where a dictionary is installed. The first answer is returned instead.
         if (hasFrameInfo)
         {
@@ -153,6 +155,11 @@ public sealed unsafe class LZ4Decoder : IDisposable
             LZ4.ThrowIfError(hintOrErrorCode);
 
             bytesConsumed = (int)consumed;
+
+            // Since v1.12.0 lz4frame answers an empty source after a frame ended with the parameters of that frame, and a hint of 0.
+            // That answer is not kept, the next call with input reads the header of the frame that follows.
+            if (hintOrErrorCode == 0 && bytesConsumed == 0) return result;
+
             if (bytesConsumed > 0) frameInProgress = true;
             decodedFrameInfo = result;
             hasFrameInfo = true;
