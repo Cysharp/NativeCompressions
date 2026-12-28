@@ -102,9 +102,9 @@ pub const WINT_MIN: u32 = 0;
 pub const WINT_MAX: u32 = 4294967295;
 pub const LZ4_FREESTANDING: u32 = 0;
 pub const LZ4_VERSION_MAJOR: u32 = 1;
-pub const LZ4_VERSION_MINOR: u32 = 11;
-pub const LZ4_VERSION_RELEASE: u32 = 1;
-pub const LZ4_VERSION_NUMBER: u32 = 11101;
+pub const LZ4_VERSION_MINOR: u32 = 12;
+pub const LZ4_VERSION_RELEASE: u32 = 0;
+pub const LZ4_VERSION_NUMBER: u32 = 11200;
 pub const LZ4_MEMORY_USAGE_MIN: u32 = 10;
 pub const LZ4_MEMORY_USAGE_DEFAULT: u32 = 14;
 pub const LZ4_MEMORY_USAGE_MAX: u32 = 20;
@@ -296,12 +296,12 @@ pub const LZ4HC_HASH_LOG: u32 = 15;
 pub const LZ4HC_HASHTABLESIZE: u32 = 32768;
 pub const LZ4HC_HASH_MASK: u32 = 32767;
 pub const LZ4_STREAMHC_MINSIZE: u32 = 262200;
-pub const LZ4_STREAMHC_EXTSIZE: u32 = 327784;
 pub const LZ4_OPT_NUM: u32 = 4096;
 pub const LZ4HC_HASHSIZE: u32 = 4;
 pub const LZ4MID_HASHSIZE: u32 = 8;
 pub const LZ4MID_HASHLOG: u32 = 14;
 pub const LZ4MID_HASHTABLESIZE: u32 = 16384;
+pub const LZ4HC_PA_RUN_MIN: u32 = 24;
 pub const TRAILING_LITERALS: u32 = 3;
 pub const LZ4HC_PRICE_SCALE: u32 = 4;
 pub const LZ4HC_SEQ_PRICE_FDS: u32 = 1;
@@ -318,11 +318,13 @@ pub const LZ4F_ENDMARK_SIZE: u32 = 4;
 pub const LZ4F_MAGICNUMBER: u32 = 407708164;
 pub const LZ4F_MAGIC_SKIPPABLE_START: u32 = 407710288;
 pub const LZ4F_MIN_SIZE_TO_KNOW_HEADER_LENGTH: u32 = 5;
+pub const LZ4F_MT_JOBSIZE: u32 = 524288;
+pub const XXH_NO_XXH3: u32 = 1;
 pub const XXHASH_H_5627135585666179: u32 = 1;
 pub const XXH_VERSION_MAJOR: u32 = 0;
-pub const XXH_VERSION_MINOR: u32 = 6;
+pub const XXH_VERSION_MINOR: u32 = 8;
 pub const XXH_VERSION_RELEASE: u32 = 5;
-pub const XXH_VERSION_NUMBER: u32 = 605;
+pub const XXH_VERSION_NUMBER: u32 = 805;
 pub const _1BIT: u32 = 1;
 pub const _2BITS: u32 = 3;
 pub const _3BITS: u32 = 7;
@@ -331,10 +333,24 @@ pub const _8BITS: u32 = 255;
 pub const LZ4F_BLOCKUNCOMPRESSED_FLAG: u32 = 2147483648;
 pub const LZ4F_MT_SLOTS_PER_THREAD: u32 = 2;
 pub const LZ4F_MT_EXTRA_INBUFFS: u32 = 1;
-pub const XXH_ACCEPT_NULL_INPUT_POINTER: u32 = 0;
-pub const XXH_FORCE_NATIVE_FORMAT: u32 = 0;
+pub const XXH_FORCE_MEMORY_ACCESS: u32 = 1;
+pub const XXH_SIZE_OPT: u32 = 0;
 pub const XXH_FORCE_ALIGN_CHECK: u32 = 0;
-pub const _ASSERT_H: u32 = 1;
+pub const XXH_NO_INLINE_HINTS: u32 = 1;
+pub const XXH_DEBUGLEVEL: u32 = 0;
+pub const XXH_CPU_LITTLE_ENDIAN: u32 = 1;
+pub const XXH_PRIME32_1: u32 = 2654435761;
+pub const XXH_PRIME32_2: u32 = 2246822519;
+pub const XXH_PRIME32_3: u32 = 3266489917;
+pub const XXH_PRIME32_4: u32 = 668265263;
+pub const XXH_PRIME32_5: u32 = 374761393;
+pub const XXH32_ENDJMP: u32 = 0;
+pub const XXH32_PREVENT_AUTOVEC: u32 = 1;
+pub const XXH_PRIME64_1: i64 = -7046029288634856825;
+pub const XXH_PRIME64_2: i64 = -4417276706812531889;
+pub const XXH_PRIME64_3: u64 = 1609587929392839161;
+pub const XXH_PRIME64_4: i64 = -8796714831421723037;
+pub const XXH_PRIME64_5: u64 = 2870177450012600261;
 pub type wchar_t = ::std::os::raw::c_int;
 #[repr(C)]
 #[repr(align(16))]
@@ -497,7 +513,7 @@ unsafe extern "C" {
     ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
-    #[doc = " LZ4_compress_destSize() :\n  Reverse the logic : compresses as much data as possible from 'src' buffer\n  into already allocated buffer 'dst', of size >= 'dstCapacity'.\n  This function either compresses the entire 'src' content into 'dst' if it's large enough,\n  or fill 'dst' buffer completely with as much data as possible from 'src'.\n  note: acceleration parameter is fixed to \"default\".\n\n *srcSizePtr : in+out parameter. Initially contains size of input.\n               Will be modified to indicate how many bytes where read from 'src' to fill 'dst'.\n               New value is necessarily <= input value.\n @return : Nb bytes written into 'dst' (necessarily <= dstCapacity)\n           or 0 if compression fails.\n\n Note : 'targetDstSize' must be >= 1, because it's the smallest valid lz4 payload.\n\n Note 2:from v1.8.2 to v1.9.1, this function had a bug (fixed in v1.9.2+):\n        the produced compressed content could, in rare circumstances,\n        require to be decompressed into a destination buffer\n        larger by at least 1 byte than decompressesSize.\n        If an application uses `LZ4_compress_destSize()`,\n        it's highly recommended to update liblz4 to v1.9.2 or better.\n        If this can't be done or ensured,\n        the receiving decompression function should provide\n        a dstCapacity which is > decompressedSize, by at least 1 byte.\n        See https://github.com/lz4/lz4/issues/859 for details"]
+    #[doc = " LZ4_compress_destSize() :\n  Reverse the logic : compresses as much data as possible from 'src' buffer\n  into already allocated buffer 'dst', of size >= 'dstCapacity'.\n  This function either compresses the entire 'src' content into 'dst' if it's large enough,\n  or fill 'dst' buffer completely with as much data as possible from 'src'.\n  note: acceleration parameter is fixed to \"default\".\n\n *srcSizePtr : in+out parameter. Initially contains size of input.\n               Will be modified to indicate how many bytes where read from 'src' to fill 'dst'.\n               New value is necessarily <= input value.\n @return : Nb bytes written into 'dst' (necessarily <= dstCapacity)\n           or 0 if compression fails.\n\n Note : 'targetDstSize' must be >= 1, because it's the smallest valid lz4 payload.\n\n Note 2:from v1.8.2 to v1.9.1, this function had a bug (fixed in v1.9.2+):\n        the produced compressed content could, in rare circumstances,\n        require to be decompressed into a destination buffer\n        larger by at least 1 byte than decompressesSize.\n        If an application uses `LZ4_compress_destSize()`,\n        it's highly recommended to update liblz4 to v1.9.2 or better.\n        If this can't be done or ensured,\n        the receiving decompression function should provide\n        a dstCapacity which is > decompressedSize, by at least 1 byte.\n        See https://github.com/lz4/lz4/issues/859 for details\n\n Note 3 : 32-bit only : when 'dst' lies less than LZ4_compressBound(*srcSizePtr) bytes\n          below the end of the address space, less input may be read."]
     pub fn LZ4_compress_destSize(
         src: *const ::std::os::raw::c_char,
         dst: *mut ::std::os::raw::c_char,
@@ -543,7 +559,7 @@ unsafe extern "C" {
     ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
-    #[doc = " LZ4_attach_dictionary() : stable since v1.10.0\n\n  This allows efficient re-use of a static dictionary multiple times.\n\n  Rather than re-loading the dictionary buffer into a working context before\n  each compression, or copying a pre-loaded dictionary's LZ4_stream_t into a\n  working LZ4_stream_t, this function introduces a no-copy setup mechanism,\n  in which the working stream references @dictionaryStream in-place.\n\n  Several assumptions are made about the state of @dictionaryStream.\n  Currently, only states which have been prepared by LZ4_loadDict() or\n  LZ4_loadDictSlow() should be expected to work.\n\n  Alternatively, the provided @dictionaryStream may be NULL,\n  in which case any existing dictionary stream is unset.\n\n  If a dictionary is provided, it replaces any pre-existing stream history.\n  The dictionary contents are the only history that can be referenced and\n  logically immediately precede the data compressed in the first subsequent\n  compression call.\n\n  The dictionary will only remain attached to the working stream through the\n  first compression call, at the end of which it is cleared.\n @dictionaryStream stream (and source buffer) must remain in-place / accessible / unchanged\n  through the completion of the compression session.\n\n  Note: there is no equivalent LZ4_attach_*() method on the decompression side\n  because there is no initialization cost, hence no need to share the cost across multiple sessions.\n  To decompress LZ4 blocks using dictionary, attached or not,\n  just employ the regular LZ4_setStreamDecode() for streaming,\n  or the stateless LZ4_decompress_safe_usingDict() for one-shot decompression."]
+    #[doc = " LZ4_attach_dictionary() : stable since v1.10.0\n\n  This allows efficient re-use of a static dictionary multiple times.\n\n  Rather than re-loading the dictionary buffer into a working context before\n  each compression, or copying a pre-loaded dictionary's LZ4_stream_t into a\n  working LZ4_stream_t, this function introduces a no-copy setup mechanism,\n  in which the working stream references @dictionaryStream in-place.\n\n  Several assumptions are made about the state of @dictionaryStream.\n  Currently, only states which have been prepared by LZ4_loadDict() or\n  LZ4_loadDictSlow() should be expected to work.\n\n  Alternatively, the provided @dictionaryStream may be NULL,\n  in which case any existing dictionary stream is unset.\n\n  If a dictionary is provided, it replaces any pre-existing stream history.\n  The dictionary contents are the only history that can be referenced and\n  logically immediately precede the data compressed in the first subsequent\n  compression call.\n\n  The dictionary will only remain attached to the working stream through the\n  first compression call, at the end of which it is cleared.\n @dictionaryStream stream (and source buffer) must remain in-place / accessible / unchanged\n  through the completion of the compression session, and must not alias @workingStream.\n\n  Note: there is no equivalent LZ4_attach_*() method on the decompression side\n  because there is no initialization cost, hence no need to share the cost across multiple sessions.\n  To decompress LZ4 blocks using dictionary, attached or not,\n  just employ the regular LZ4_setStreamDecode() for streaming,\n  or the stateless LZ4_decompress_safe_usingDict() for one-shot decompression."]
     pub fn LZ4_attach_dictionary(
         workingStream: *mut LZ4_stream_t,
         dictionaryStream: *const LZ4_stream_t,
@@ -642,6 +658,17 @@ unsafe extern "C" {
         acceleration: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int;
 }
+unsafe extern "C" {
+    #[doc = " LZ4_decompress_incomplete() : v1.12.0+ (experimental)\n  Decompresses the beginning of a block, while the rest is not available yet :\n  `*srcSizePtr` bytes at `src`, into `dst` of size `dstCapacity`.\n  Decoding stops before the first sequence it can't decode : not entirely within input,\n  not fitting into `dstCapacity`, or invalid (left to the regular decoder, which reports the error).\n  The block's last literals are never decoded, even when input contains the whole block :\n  decoding resumes from the updated `*srcSizePtr` (this function again, then a regular decoder),\n  with history extended by the decoded bytes (see LZ4_decompress_safe_continue()).\n  `dictStart`, `dictSize` : history, as for LZ4_decompress_safe_usingDict() (can be NULL, 0).\n @return : the number of bytes decoded into `dst` (0 : more input is needed),\n           `*srcSizePtr` being updated to the size of their compressed sequences ;\n           or -1 (invalid parameters).\n  Note : bytes of `dst` beyond the decoded size can be modified."]
+    pub fn LZ4_decompress_incomplete(
+        src: *const ::std::os::raw::c_char,
+        dst: *mut ::std::os::raw::c_char,
+        srcSizePtr: *mut ::std::os::raw::c_int,
+        dstCapacity: ::std::os::raw::c_int,
+        dictStart: *const ::std::os::raw::c_char,
+        dictSize: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+}
 pub type LZ4_i8 = i8;
 pub type LZ4_byte = ::std::os::raw::c_uchar;
 pub type LZ4_u16 = u16;
@@ -736,7 +763,6 @@ const _: () = {
         [::std::mem::offset_of!(LZ4_streamDecode_u, internal_donotuse) - 0usize];
 };
 unsafe extern "C" {
-    #[doc = " Obsolete LZ4_decompress_fast variants (since v1.9.0) :\n  These functions used to be faster than LZ4_decompress_safe(),\n  but this is no longer the case. They are now slower.\n  This is because LZ4_decompress_fast() doesn't know the input size,\n  and therefore must progress more cautiously into the input buffer to not read beyond the end of block.\n  On top of that `LZ4_decompress_fast()` is not protected vs malformed or malicious inputs, making it a security liability.\n  As a consequence, LZ4_decompress_fast() is strongly discouraged, and deprecated.\n\n  The last remaining LZ4_decompress_fast() specificity is that\n  it can decompress a block without knowing its compressed size.\n  Such functionality can be achieved in a more secure manner\n  by employing LZ4_decompress_safe_partial().\n\n  Parameters:\n  originalSize : is the uncompressed size to regenerate.\n                 `dst` must be already allocated, its size must be >= 'originalSize' bytes.\n @return : number of bytes read from source buffer (== compressed size).\n           The function expects to finish at block's end exactly.\n           If the source stream is detected malformed, the function stops decoding and returns a negative result.\n  note : LZ4_decompress_fast*() requires originalSize. Thanks to this information, it never writes past the output buffer.\n         However, since it doesn't know its 'src' size, it may read an unknown amount of input, past input buffer bounds.\n         Also, since match offsets are not validated, match reads from 'src' may underflow too.\n         These issues never happen if input (compressed) data is correct.\n         But they may happen if input data is invalid (error or intentional tampering).\n         As a consequence, use these functions in trusted environments with trusted data **only**."]
     pub fn LZ4_decompress_fast(
         src: *const ::std::os::raw::c_char,
         dst: *mut ::std::os::raw::c_char,
@@ -761,7 +787,7 @@ unsafe extern "C" {
     ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
-    #[doc = " LZ4_resetStream() : deprecated (v1.11.0)\n  LZ4_resetStream(s) is replaced by LZ4_initStream(s, sizeof(*s)) : same behavior, @s may contain garbage.\n  To start a new stream on an already initialized state, LZ4_resetStream_fast(s) is faster."]
+    #[doc = " LZ4_resetStream() : deprecated (v1.11.0)\n  Use LZ4_initStream(s, sizeof(*s)) to initialize a state,\n  and LZ4_resetStream_fast(s) to start a new stream on an already initialized state."]
     pub fn LZ4_resetStream(streamPtr: *mut LZ4_stream_t);
 }
 pub type _Float32 = f32;
@@ -2260,6 +2286,7 @@ pub enum dict_directive {
 pub enum dictIssue_directive {
     noDictIssue = 0,
     dictSmall = 1,
+    clampedTable = 2,
 }
 unsafe extern "C" {
     pub fn LZ4_compress_forceExtDict(
@@ -2340,13 +2367,6 @@ unsafe extern "C" {
     ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
-    pub fn LZ4_uncompress(
-        source: *const ::std::os::raw::c_char,
-        dest: *mut ::std::os::raw::c_char,
-        outputSize: ::std::os::raw::c_int,
-    ) -> ::std::os::raw::c_int;
-}
-unsafe extern "C" {
     pub fn LZ4_uncompress_unknownOutputSize(
         source: *const ::std::os::raw::c_char,
         dest: *mut ::std::os::raw::c_char,
@@ -2377,13 +2397,6 @@ unsafe extern "C" {
         maxDstSize: ::std::os::raw::c_int,
     ) -> ::std::os::raw::c_int;
 }
-unsafe extern "C" {
-    pub fn LZ4_decompress_fast_withPrefix64k(
-        src: *const ::std::os::raw::c_char,
-        dst: *mut ::std::os::raw::c_char,
-        originalSize: ::std::os::raw::c_int,
-    ) -> ::std::os::raw::c_int;
-}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct LZ4_resume_t {
@@ -2412,9 +2425,29 @@ pub enum earlyEnd_directive {
     decode_full_block = 0,
     partial_decode = 1,
 }
+#[repr(u32)]
+#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+pub enum inputEnd_directive {
+    complete_input = 0,
+    incomplete_input = 1,
+}
 pub type Rvl_t = usize;
 unsafe extern "C" {
     pub static rvl_error: Rvl_t;
+}
+unsafe extern "C" {
+    pub fn LZ4_uncompress(
+        source: *const ::std::os::raw::c_char,
+        dest: *mut ::std::os::raw::c_char,
+        outputSize: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    pub fn LZ4_decompress_fast_withPrefix64k(
+        src: *const ::std::os::raw::c_char,
+        dst: *mut ::std::os::raw::c_char,
+        originalSize: ::std::os::raw::c_int,
+    ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
     #[doc = " LZ4_compress_HC() :\n  Compress data from `src` into `dst`, using the powerful but slower \"HC\" algorithm.\n `dst` must be already allocated.\n  Compression is guaranteed to succeed if `dstCapacity >= LZ4_compressBound(srcSize)` (see \"lz4.h\")\n  Max supported `srcSize` value is LZ4_MAX_INPUT_SIZE (see \"lz4.h\")\n `compressionLevel` : any value between 1 and LZ4HC_CLEVEL_MAX will work.\n                      Levels 1 and 2 are identical : the fastest HC mode (since v1.10.0).\n                      Levels 3 to 9 trade speed for ratio (LZ4HC_CLEVEL_DEFAULT is 9).\n                      Levels from LZ4HC_CLEVEL_OPT_MIN (10) use the optimal parser, the slowest.\n                      Values < 1 select LZ4HC_CLEVEL_DEFAULT.\n                      Values > LZ4HC_CLEVEL_MAX behave the same as LZ4HC_CLEVEL_MAX.\n @return : the number of bytes written into 'dst'\n           or 0 if compression fails."]
@@ -2460,7 +2493,7 @@ unsafe extern "C" {
     pub fn LZ4_freeStreamHC(streamHCPtr: *mut LZ4_streamHC_t) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
-    #[doc = " LZ4_resetStreamHC_fast() : v1.9.0+\n  When an LZ4_streamHC_t is known to be in a internally coherent state,\n  it can be prepared for a new compression with almost no work, instead of\n  the full, expensive reset that is required when the stream is in an\n  indeterminate state (i.e., the initialization performed by LZ4_initStreamHC()).\n\n  LZ4_streamHCs are guaranteed to be in a valid state when:\n  - returned from LZ4_createStreamHC()\n  - initialized by LZ4_initStreamHC()\n  - memset(stream, 0, sizeof(LZ4_streamHC_t))\n  - the stream was in a valid state and was reset by LZ4_resetStreamHC_fast()\n  - the stream was in a valid state and was then used in any compression call,\n    successful or not\n  - the stream was in an indeterminate state and was used in a compression\n    call that fully reset the state (LZ4_compress_HC_extStateHC()) and that\n    returned success"]
+    #[doc = " LZ4_resetStreamHC_fast() : v1.9.0+\n  When an LZ4_streamHC_t is known to be in an internally coherent state,\n  it can be prepared for a new compression with almost no work, instead of\n  the full, expensive reset that is required when the stream is in an\n  indeterminate state (i.e., the initialization performed by LZ4_initStreamHC()).\n  It is not compatible with memory regions containing garbage data.\n\n  LZ4_streamHCs are guaranteed to be in a valid state when:\n  - returned from LZ4_createStreamHC()\n  - initialized by LZ4_initStreamHC()\n  - memset(stream, 0, sizeof(LZ4_streamHC_t))\n  - the stream was in a valid state and was reset by LZ4_resetStreamHC_fast()\n  - the stream was in a valid state and was then used in any compression call,\n    successful or not\n  - the stream was in an indeterminate state and was used in a compression\n    call that fully reset the state (LZ4_compress_HC_extStateHC()) and that\n    returned success"]
     pub fn LZ4_resetStreamHC_fast(
         streamHCPtr: *mut LZ4_streamHC_t,
         compressionLevel: ::std::os::raw::c_int,
@@ -2501,7 +2534,7 @@ unsafe extern "C" {
     ) -> ::std::os::raw::c_int;
 }
 unsafe extern "C" {
-    #[doc = " LZ4_attach_HC_dictionary() : stable since v1.10.0\n  This API allows for the efficient re-use of a static dictionary many times.\n\n  Rather than re-loading the dictionary buffer into a working context before\n  each compression, or copying a pre-loaded dictionary's LZ4_streamHC_t into a\n  working LZ4_streamHC_t, this function introduces a no-copy setup mechanism,\n  in which the working stream references the dictionary stream in-place.\n\n  Several assumptions are made about the state of the dictionary stream.\n  Currently, only streams which have been prepared by LZ4_loadDictHC() should\n  be expected to work.\n\n  Alternatively, the provided dictionary stream pointer may be NULL, in which\n  case any existing dictionary stream is unset.\n\n  A dictionary should only be attached to a stream without any history (i.e.,\n  a stream that has just been reset).\n\n  The dictionary will remain attached to the working stream only for the\n  current stream session. Calls to LZ4_resetStreamHC_fast() or LZ4_initStreamHC()\n  will remove the dictionary context association from the working stream. The dictionary\n  stream (and source buffer) must remain in-place / accessible / unchanged\n  through the lifetime of the stream session."]
+    #[doc = " LZ4_attach_HC_dictionary() : stable since v1.10.0\n  This API allows for the efficient re-use of a static dictionary many times.\n\n  Rather than re-loading the dictionary buffer into a working context before\n  each compression, or copying a pre-loaded dictionary's LZ4_streamHC_t into a\n  working LZ4_streamHC_t, this function introduces a no-copy setup mechanism,\n  in which the working stream references the dictionary stream in-place.\n\n  Several assumptions are made about the state of the dictionary stream.\n  Currently, only streams which have been prepared by LZ4_loadDictHC() should\n  be expected to work.\n\n  Alternatively, the provided dictionary stream pointer may be NULL, in which\n  case any existing dictionary stream is unset.\n\n  If a dictionary is provided, it replaces any pre-existing stream history.\n  The dictionary contents are the only history that can be referenced and\n  logically immediately precede the data compressed in the first subsequent\n  compression call.\n\n  The dictionary will remain attached to the working stream only for the\n  current stream session. Calls to LZ4_resetStreamHC_fast() or LZ4_initStreamHC()\n  will remove the dictionary context association from the working stream. The dictionary\n  stream (and source buffer) must remain in-place / accessible / unchanged\n  through the lifetime of the stream session, and must not alias working_stream."]
     pub fn LZ4_attach_HC_dictionary(
         working_stream: *mut LZ4_streamHC_t,
         dictionary_stream: *const LZ4_streamHC_t,
@@ -2520,12 +2553,12 @@ pub struct LZ4HC_CCtx_internal {
     pub nextToUpdate: LZ4_u32,
     pub compressionLevel: ::std::os::raw::c_short,
     pub favorDecSpeed: LZ4_i8,
-    pub dictCtx: *const LZ4HC_CCtx_internal,
     pub hasWorkspace: LZ4_i8,
+    pub dictCtx: *const LZ4HC_CCtx_internal,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
-    ["Size of LZ4HC_CCtx_internal"][::std::mem::size_of::<LZ4HC_CCtx_internal>() - 262200usize];
+    ["Size of LZ4HC_CCtx_internal"][::std::mem::size_of::<LZ4HC_CCtx_internal>() - 262192usize];
     ["Alignment of LZ4HC_CCtx_internal"][::std::mem::align_of::<LZ4HC_CCtx_internal>() - 8usize];
     ["Offset of field: LZ4HC_CCtx_internal::hashTable"]
         [::std::mem::offset_of!(LZ4HC_CCtx_internal, hashTable) - 0usize];
@@ -2547,10 +2580,10 @@ const _: () = {
         [::std::mem::offset_of!(LZ4HC_CCtx_internal, compressionLevel) - 262180usize];
     ["Offset of field: LZ4HC_CCtx_internal::favorDecSpeed"]
         [::std::mem::offset_of!(LZ4HC_CCtx_internal, favorDecSpeed) - 262182usize];
+    ["Offset of field: LZ4HC_CCtx_internal::hasWorkspace"]
+        [::std::mem::offset_of!(LZ4HC_CCtx_internal, hasWorkspace) - 262183usize];
     ["Offset of field: LZ4HC_CCtx_internal::dictCtx"]
         [::std::mem::offset_of!(LZ4HC_CCtx_internal, dictCtx) - 262184usize];
-    ["Offset of field: LZ4HC_CCtx_internal::hasWorkspace"]
-        [::std::mem::offset_of!(LZ4HC_CCtx_internal, hasWorkspace) - 262192usize];
 };
 #[repr(C)]
 #[derive(Copy, Clone)]
@@ -2609,6 +2642,7 @@ unsafe extern "C" {
 pub enum dictCtx_directive {
     noDictCtx = 0,
     usingDictCtxHc = 1,
+    noExtDictHc = 2,
 }
 #[repr(u32)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
@@ -2684,6 +2718,13 @@ pub enum repeat_state_e {
     rep_untested = 0,
     rep_not = 1,
     rep_confirmed = 2,
+}
+#[repr(u32)]
+#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+pub enum patternAnalysis_e {
+    pa_off = 0,
+    pa_longRuns = 1,
+    pa_all = 2,
 }
 #[repr(u32)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
@@ -2876,7 +2917,7 @@ pub enum LZ4F_frameType_t {
     LZ4F_frame = 0,
     LZ4F_skippableFrame = 1,
 }
-#[doc = " LZ4F_frameInfo_t :\n  makes it possible to set or read frame parameters.\n  Structure must be first init to 0, using memset() or LZ4F_INIT_FRAMEINFO,\n  setting all parameters to default.\n  It's then possible to update selectively some parameters"]
+#[doc = " LZ4F_frameInfo_t :\n  makes it possible to set or read frame parameters.\n  Structure must be first init to 0, using memset() or LZ4F_INIT_FRAMEINFO,\n  setting all parameters to default.\n  It's then possible to update selectively some parameters, using valid enum values."]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct LZ4F_frameInfo_t {
@@ -2949,7 +2990,7 @@ unsafe extern "C" {
     ) -> usize;
 }
 unsafe extern "C" {
-    #[doc = " LZ4F_compressFrameBound() :\n  Returns the maximum possible compressed size with LZ4F_compressFrame() given srcSize and preferences.\n `preferencesPtr` is optional. It can be replaced by NULL, in which case, the function will assume default preferences.\n  Note : this result is only usable with LZ4F_compressFrame().\n         It may also be relevant to LZ4F_compressUpdate() _only if_ no flush() operation is ever performed."]
+    #[doc = " LZ4F_compressFrameBound() :\n  Returns the maximum possible compressed size with LZ4F_compressFrame() given srcSize and preferences.\n `preferencesPtr` is optional. It can be replaced by NULL, in which case, the function will assume default preferences.\n  When provided, `preferencesPtr` must be initialized and contain valid enum values.\n  Note : this result is only usable with LZ4F_compressFrame().\n         It may also be relevant to LZ4F_compressUpdate() _only if_ no flush() operation is ever performed."]
     pub fn LZ4F_compressFrameBound(
         srcSize: usize,
         preferencesPtr: *const LZ4F_preferences_t,
@@ -2958,6 +2999,10 @@ unsafe extern "C" {
 unsafe extern "C" {
     #[doc = " LZ4F_compressionLevel_max() :\n @return maximum allowed compression level (currently: 12)"]
     pub fn LZ4F_compressionLevel_max() -> ::std::os::raw::c_int;
+}
+unsafe extern "C" {
+    #[doc = " LZ4F_getBlockSize() : stable since v1.12.0 (experimental since v1.9.0)\n @return, in scalar format (size_t),\n          the maximum block size associated with @blockSizeID :\n          64 KB, 256 KB, 1 MB or 4 MB for LZ4F_max64KB to LZ4F_max4MB,\n          the library's default block size (currently 64 KB) for LZ4F_default,\n          or an error code (can be tested using LZ4F_isError()) if @blockSizeID is invalid.\n  Note : the parameter type is LZ4F_blockSizeID_t since v1.9.4 (formerly unsigned)."]
+    pub fn LZ4F_getBlockSize(blockSizeID: LZ4F_blockSizeID_t) -> usize;
 }
 pub type LZ4F_cctx = LZ4F_cctx_s;
 pub type LZ4F_compressionContext_t = *mut LZ4F_cctx;
@@ -3014,7 +3059,7 @@ unsafe extern "C" {
     ) -> usize;
 }
 unsafe extern "C" {
-    #[doc = " LZ4F_compressBound() :\n  Provides minimum dstCapacity required to guarantee success of\n  LZ4F_compressUpdate(), given a srcSize and preferences, for a worst case scenario.\n  Smaller capacities are allowed, but then the operation may fail.\n  When srcSize==0, LZ4F_compressBound() provides a dstCapacity for LZ4F_flush() and LZ4F_compressEnd() instead :\n  in single-threaded mode, their output remains strictly below it, so that a single invocation completes them ;\n  with nbWorkers >= 1, each invocation emits at least one job, see LZ4F_preferences_t.nbWorkers.\n  Note that the result is only valid for a single invocation of LZ4F_compressUpdate().\n  When invoking LZ4F_compressUpdate() multiple times,\n  if the output buffer is gradually filled up instead of emptied and re-used from its start,\n  one must check if there is enough remaining capacity before each invocation, using LZ4F_compressBound().\n @return is always the same for a srcSize and prefsPtr.\n  prefsPtr is optional : when NULL is provided, preferences will be set to cover worst case scenario.\n  tech details :\n @return if automatic flushing is not enabled, counts (srcSize / blockSize + 1) blocks, stored uncompressed :\n  internal buffer might already be filled by up to (blockSize-1) bytes, emitted as a separate partial block\n  when switching between compressed and uncompressed input, or remaining from an incomplete LZ4F_flush().\n  With nbWorkers >= 1 (and no autoFlush), jobs replace blocks : it counts ceil(srcSize / jobSize) jobs (1 job if srcSize == 0),\n  see LZ4F_preferences_t.nbWorkers.\n  It also includes frame footer (ending + checksum), since it might be generated by LZ4F_compressEnd().\n @return doesn't include frame header, as it was already generated by LZ4F_compressBegin()."]
+    #[doc = " LZ4F_compressBound() :\n  Provides minimum dstCapacity required to guarantee success of\n  LZ4F_compressUpdate(), given a srcSize and preferences, for a worst case scenario.\n  Smaller capacities are allowed, but then the operation may fail.\n  When srcSize==0, LZ4F_compressBound() provides a dstCapacity for LZ4F_flush() and LZ4F_compressEnd() instead :\n  in single-threaded mode, their output remains strictly below it, so that a single invocation completes them ;\n  with nbWorkers >= 1, each invocation emits at least one job, see LZ4F_preferences_t.nbWorkers.\n  Note that the result is only valid for a single invocation of LZ4F_compressUpdate().\n  When invoking LZ4F_compressUpdate() multiple times,\n  if the output buffer is gradually filled up instead of emptied and re-used from its start,\n  one must check if there is enough remaining capacity before each invocation, using LZ4F_compressBound().\n @return is always the same for a srcSize and prefsPtr.\n  prefsPtr is optional : when NULL is provided, preferences will be set to cover worst case scenario.\n  When provided, prefsPtr must be initialized and contain valid enum values.\n  tech details :\n @return if automatic flushing is not enabled, counts (srcSize / blockSize + 1) blocks, stored uncompressed :\n  internal buffer might already be filled by up to (blockSize-1) bytes, emitted as a separate partial block\n  when switching between compressed and uncompressed input, or remaining from an incomplete LZ4F_flush().\n  With nbWorkers >= 1 (and no autoFlush), jobs replace blocks : it counts ceil(srcSize / jobSize) jobs (1 job if srcSize == 0),\n  see LZ4F_preferences_t.nbWorkers.\n  It also includes frame footer (ending + checksum), since it might be generated by LZ4F_compressEnd().\n @return doesn't include frame header, as it was already generated by LZ4F_compressBegin()."]
     pub fn LZ4F_compressBound(srcSize: usize, prefsPtr: *const LZ4F_preferences_t) -> usize;
 }
 unsafe extern "C" {
@@ -3048,6 +3093,14 @@ unsafe extern "C" {
 }
 pub type LZ4F_dctx = LZ4F_dctx_s;
 pub type LZ4F_decompressionContext_t = *mut LZ4F_dctx;
+#[repr(u32)]
+#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+pub enum LZ4F_skipChecksums_t {
+    LZ4F_verifyChecksums = 0,
+    LZ4F_skipAllChecksums = 1,
+    LZ4F_skipContentChecksum = 2,
+    LZ4F_skipBlockChecksums = 3,
+}
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct LZ4F_decompressOptions_t {
@@ -3086,7 +3139,7 @@ unsafe extern "C" {
     pub fn LZ4F_headerSize(src: *const ::std::os::raw::c_void, srcSize: usize) -> usize;
 }
 unsafe extern "C" {
-    #[doc = " LZ4F_getFrameInfo() :\n  This function extracts frame parameters (max blockSize, dictID, etc.).\n  Its usage is optional: user can also invoke LZ4F_decompress() directly.\n\n  Extracted information will fill an existing LZ4F_frameInfo_t structure.\n  This can be useful for allocation and dictionary identification purposes.\n\n  LZ4F_getFrameInfo() can work in the following situations :\n\n  1) At the beginning of a new frame, before any invocation of LZ4F_decompress().\n     It will decode header from `srcBuffer`,\n     consuming the header and starting the decoding process.\n\n     Input size must be large enough to contain the full frame header.\n     Frame header size can be known beforehand by LZ4F_headerSize().\n     Frame header size is variable, but is guaranteed to be >= LZ4F_HEADER_SIZE_MIN bytes,\n     and not more than <= LZ4F_HEADER_SIZE_MAX bytes.\n     Hence, blindly providing LZ4F_HEADER_SIZE_MAX bytes or more will always work.\n     It's allowed to provide more input data than the header size,\n     LZ4F_getFrameInfo() will only consume the header.\n\n     If input size is not large enough,\n     aka if it's smaller than header size,\n     function will fail and return an error code.\n\n  2) After decoding has been started,\n     it's possible to invoke LZ4F_getFrameInfo() anytime\n     to extract already decoded frame parameters stored within dctx.\n\n     Note that, if decoding has barely started,\n     and not yet read enough information to decode the header,\n     LZ4F_getFrameInfo() will fail.\n\n  The number of bytes consumed from srcBuffer will be updated in *srcSizePtr (necessarily <= original value).\n  LZ4F_getFrameInfo() only consumes bytes when decoding has not yet started,\n  and when decoding the header has been successful.\n  Decompression must then resume from (srcBuffer + *srcSizePtr).\n\n @return : a hint about how many srcSize bytes LZ4F_decompress() expects for next call,\n           or an error code which can be tested using LZ4F_isError().\n  note 1 : in case of error, dctx is not modified. Decoding operation can resume from beginning safely.\n  note 2 : frame parameters are *copied into* an already allocated LZ4F_frameInfo_t structure."]
+    #[doc = " LZ4F_getFrameInfo() :\n  This function extracts frame parameters (max blockSize, dictID, etc.).\n  Its usage is optional: user can also invoke LZ4F_decompress() directly.\n\n  Extracted information will fill an existing LZ4F_frameInfo_t structure.\n  This can be useful for allocation and dictionary identification purposes.\n\n  LZ4F_getFrameInfo() can work in the following situations :\n\n  1) At the beginning of a new frame, before any invocation of LZ4F_decompress().\n     It will decode header from `srcBuffer`,\n     consuming the header and starting the decoding process.\n\n     Input size must be large enough to contain the full frame header.\n     Frame header size can be known beforehand by LZ4F_headerSize().\n     Frame header size is variable, but is guaranteed to be >= LZ4F_HEADER_SIZE_MIN bytes,\n     and not more than <= LZ4F_HEADER_SIZE_MAX bytes.\n     Hence, blindly providing LZ4F_HEADER_SIZE_MAX bytes or more will always work.\n     It's allowed to provide more input data than the header size,\n     LZ4F_getFrameInfo() will only consume the header.\n\n     If input size is not large enough,\n     aka if it's smaller than header size,\n     function will fail and return an error code.\n\n  2) After decoding has been started,\n     it's possible to invoke LZ4F_getFrameInfo() anytime\n     to extract already decoded frame parameters stored within dctx.\n\n     Note that, if decoding has barely started,\n     and not yet read enough information to decode the header,\n     LZ4F_getFrameInfo() will fail.\n\n  3) After a frame has ended, with no input (*srcSizePtr == 0) (v1.12.0+) :\n     it provides the parameters of the frame that just ended, and returns 0.\n     This lasts until LZ4F_decompress() starts reading the next frame,\n     or until LZ4F_resetDecompressionContext().\n     With input, it decodes the header of the next frame, as in 1).\n\n  The number of bytes consumed from srcBuffer will be updated in *srcSizePtr (necessarily <= original value).\n  LZ4F_getFrameInfo() only consumes bytes when decoding has not yet started,\n  and when decoding the header has been successful.\n  Decompression must then resume from (srcBuffer + *srcSizePtr).\n\n @return : a hint about how many srcSize bytes LZ4F_decompress() expects for next call,\n           0 after the end of a frame (situation 3),\n           or an error code which can be tested using LZ4F_isError().\n  note 1 : in case of error, dctx is not modified. Decoding operation can resume from beginning safely.\n  note 2 : frame parameters are *copied into* an already allocated LZ4F_frameInfo_t structure."]
     pub fn LZ4F_getFrameInfo(
         dctx: *mut LZ4F_dctx,
         frameInfoPtr: *mut LZ4F_frameInfo_t,
@@ -3169,7 +3222,7 @@ unsafe extern "C" {
 }
 #[repr(u32)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
-pub enum LZ4F_errorCodes {
+pub enum LZ4F_ErrorEnum {
     LZ4F_OK_NoError = 0,
     LZ4F_ERROR_GENERIC = 1,
     LZ4F_ERROR_maxBlockSize_invalid = 2,
@@ -3194,15 +3247,18 @@ pub enum LZ4F_errorCodes {
     LZ4F_ERROR_parameter_null = 21,
     LZ4F_ERROR_io_write = 22,
     LZ4F_ERROR_io_read = 23,
-    LZ4F_ERROR_maxCode = 24,
-    _LZ4F_dummy_error_enum_for_c89_never_used = 25,
+    LZ4F_ERROR_decompressionState_needsReset = 24,
+    LZ4F_ERROR_maxCode = 25,
+    _LZ4F_dummy_error_enum_for_c89_never_used = 26,
+}
+pub use self::LZ4F_ErrorEnum as LZ4F_errorCodes;
+unsafe extern "C" {
+    #[doc = " LZ4F_getErrorCode() :\n  Extract the LZ4F_ErrorEnum value from a function result.\n @return : LZ4F_OK_NoError if @functionResult is not an error,\n           otherwise the corresponding LZ4F_ErrorEnum value."]
+    pub fn LZ4F_getErrorCode(functionResult: usize) -> LZ4F_ErrorEnum;
 }
 unsafe extern "C" {
-    pub fn LZ4F_getErrorCode(functionResult: usize) -> LZ4F_errorCodes;
-}
-unsafe extern "C" {
-    #[doc = " LZ4F_getBlockSize() :\n @return, in scalar format (size_t),\n          the maximum block size associated with @blockSizeID,\n          or an error code (can be tested using LZ4F_isError()) if @blockSizeID is invalid."]
-    pub fn LZ4F_getBlockSize(blockSizeID: LZ4F_blockSizeID_t) -> usize;
+    #[doc = " LZ4F_encodeError() : v1.12.0+\n  Encode an LZ4F_ErrorEnum value into an LZ4F_errorCode_t return value.\n @return : 0 for LZ4F_OK_NoError, otherwise an error code testable with LZ4F_isError().\n           Out-of-range values (>= LZ4F_ERROR_maxCode or negative) map to LZ4F_ERROR_GENERIC."]
+    pub fn LZ4F_encodeError(code: LZ4F_ErrorEnum) -> LZ4F_errorCode_t;
 }
 unsafe extern "C" {
     #[doc = " LZ4F_getMaxNbWorkers() : v1.11.0+ (experimental, see LZ4F_preferences_t.nbWorkers)\n @return : the maximum nb of worker threads a compression context can employ :\n           0 when this library is compiled without multi-threading support (LZ4F_MULTITHREAD),\n           otherwise the cap applied to LZ4F_preferences_t.nbWorkers (1024, or 128 on 32-bit systems)."]
@@ -3229,7 +3285,11 @@ unsafe extern "C" {
         dictSize: usize,
     ) -> usize;
 }
-#[doc = " Custom memory allocation : v1.9.4+\n  These prototypes make it possible to pass custom allocation/free functions.\n  LZ4F_customMem is provided at state creation time, using LZ4F_create*_advanced() listed below.\n  All allocation/free operations will be completed using these custom variants instead of regular <stdlib.h> ones."]
+unsafe extern "C" {
+    #[doc = " LZ4F_setProgressiveDecoding() : v1.12.0+ (experimental)\n  @enable != 0 : LZ4F_decompress() outputs the first block of each frame as it arrives,\n  instead of once received entirely : lower latency when input arrives slowly by segments (pipe, network).\n  Next blocks, and blocks with a checksum (verified before output), are output once received entirely.\n  Cost : about 5% more instructions to decode the first block, when it arrives by segments ;\n         128 KB more memory with independent blocks.\n  Default : disabled. The setting remains for next frames ; it takes effect at the start of a frame."]
+    pub fn LZ4F_setProgressiveDecoding(dctx: *mut LZ4F_dctx, enable: ::std::os::raw::c_uint);
+}
+#[doc = " Custom memory allocation : v1.9.4+\n  These prototypes make it possible to pass custom allocation/free functions.\n  LZ4F_customMem is provided at state creation time, using LZ4F_create*_advanced() listed below.\n  All allocation/free operations will be completed using these custom variants instead of regular <stdlib.h> ones.\n  customAlloc and customFree must be both defined (customCalloc is optional), or none (default allocator) :\n  other combinations are rejected (v1.12.0+), LZ4F_create*_advanced() then return NULL."]
 pub type LZ4F_AllocFunction = ::std::option::Option<
     unsafe extern "C" fn(
         opaqueState: *mut ::std::os::raw::c_void,
@@ -3299,51 +3359,33 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn LZ4F_dctx_size(dctx: *const LZ4F_dctx) -> usize;
 }
-#[repr(u32)]
-#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
-pub enum XXH_errorcode {
-    XXH_OK = 0,
-    XXH_ERROR = 1,
-}
 unsafe extern "C" {
+    #[doc = " @brief Obtains the xxHash version.\n\n This is mostly useful when xxHash is compiled as a shared library,\n since the returned value comes from the library, as opposed to header file.\n\n @return @ref XXH_VERSION_NUMBER of the invoked library."]
     pub fn XXH_versionNumber() -> ::std::os::raw::c_uint;
 }
-pub type XXH32_hash_t = ::std::os::raw::c_uint;
+#[repr(u32)]
+#[doc = " @brief Exit code for the streaming API."]
+#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
+pub enum XXH_errorcode {
+    #[doc = "< OK"]
+    XXH_OK = 0,
+    #[doc = "< Error"]
+    XXH_ERROR = 1,
+}
+pub type XXH32_hash_t = u32;
 unsafe extern "C" {
-    #[doc = " XXH32() :\nCalculate the 32-bit hash of sequence \"length\" bytes stored at memory address \"input\".\nThe memory between input & input+length must be valid (allocated and read-accessible).\n\"seed\" can be used to alter the result predictably.\nSpeed on Core 2 Duo @ 3 GHz (single thread, SMHasher benchmark) : 5.4 GB/s"]
+    #[doc = " @brief Calculates the 32-bit hash of @p input using xxHash32.\n\n @param input The block of data to be hashed, at least @p length bytes in size.\n @param length The length of @p input, in bytes.\n @param seed The 32-bit seed to alter the hash's output predictably.\n\n @pre\n   The memory between @p input and @p input + @p length must be valid,\n   readable, contiguous memory. However, if @p length is `0`, @p input may be\n   `NULL`. In C++, this also must be *TriviallyCopyable*.\n\n @return The calculated 32-bit xxHash32 value.\n\n @see @ref single_shot_example \"Single Shot Example\" for an example."]
     pub fn XXH32(
         input: *const ::std::os::raw::c_void,
         length: usize,
-        seed: ::std::os::raw::c_uint,
+        seed: XXH32_hash_t,
     ) -> XXH32_hash_t;
 }
-pub type XXH32_state_t = XXH32_state_s;
-unsafe extern "C" {
-    pub fn XXH32_createState() -> *mut XXH32_state_t;
-}
-unsafe extern "C" {
-    pub fn XXH32_freeState(statePtr: *mut XXH32_state_t) -> XXH_errorcode;
-}
-unsafe extern "C" {
-    pub fn XXH32_copyState(dst_state: *mut XXH32_state_t, src_state: *const XXH32_state_t);
-}
-unsafe extern "C" {
-    pub fn XXH32_reset(statePtr: *mut XXH32_state_t, seed: ::std::os::raw::c_uint)
-    -> XXH_errorcode;
-}
-unsafe extern "C" {
-    pub fn XXH32_update(
-        statePtr: *mut XXH32_state_t,
-        input: *const ::std::os::raw::c_void,
-        length: usize,
-    ) -> XXH_errorcode;
-}
-unsafe extern "C" {
-    pub fn XXH32_digest(statePtr: *const XXH32_state_t) -> XXH32_hash_t;
-}
+#[doc = " @brief Canonical (big endian) representation of @ref XXH32_hash_t."]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XXH32_canonical_t {
+    #[doc = "< Hash bytes, big endian"]
     pub digest: [::std::os::raw::c_uchar; 4usize],
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
@@ -3354,47 +3396,53 @@ const _: () = {
         [::std::mem::offset_of!(XXH32_canonical_t, digest) - 0usize];
 };
 unsafe extern "C" {
-    #[doc = " Default XXH result types are basic unsigned 32 and 64 bits.\n   The canonical representation follows human-readable write convention, aka big-endian (large digits first).\n   These functions allow transformation of hash result into and from its canonical format.\n   This way, hash values can be written into a file or buffer, remaining comparable across different systems."]
+    #[doc = " @brief Converts an @ref XXH32_hash_t to a big endian @ref XXH32_canonical_t.\n\n @param dst  The @ref XXH32_canonical_t pointer to be stored to.\n @param hash The @ref XXH32_hash_t to be converted.\n\n @pre\n   @p dst must not be `NULL`.\n\n @see @ref canonical_representation_example \"Canonical Representation Example\""]
     pub fn XXH32_canonicalFromHash(dst: *mut XXH32_canonical_t, hash: XXH32_hash_t);
 }
 unsafe extern "C" {
+    #[doc = " @brief Converts an @ref XXH32_canonical_t to a native @ref XXH32_hash_t.\n\n @param src The @ref XXH32_canonical_t to convert.\n\n @pre\n   @p src must not be `NULL`.\n\n @return The converted hash.\n\n @see @ref canonical_representation_example \"Canonical Representation Example\""]
     pub fn XXH32_hashFromCanonical(src: *const XXH32_canonical_t) -> XXH32_hash_t;
 }
-pub type XXH64_hash_t = ::std::os::raw::c_ulonglong;
+#[doc = " @typedef struct XXH32_state_s XXH32_state_t\n @brief The opaque state struct for the XXH32 streaming API.\n\n @see XXH32_state_s for details.\n @see @ref streaming_example \"Streaming Example\""]
+pub type XXH32_state_t = XXH32_state_s;
 unsafe extern "C" {
-    #[doc = " XXH64() :\nCalculate the 64-bit hash of sequence of length \"len\" stored at memory address \"input\".\n\"seed\" can be used to alter the result predictably.\nThis function runs faster on 64-bit systems, but slower on 32-bit systems (see benchmark)."]
+    #[doc = " @brief Allocates an @ref XXH32_state_t.\n\n @return An allocated pointer of @ref XXH32_state_t on success.\n @return `NULL` on failure.\n\n @note Must be freed with XXH32_freeState().\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH32_createState() -> *mut XXH32_state_t;
+}
+unsafe extern "C" {
+    #[doc = " @brief Frees an @ref XXH32_state_t.\n\n @param statePtr A pointer to an @ref XXH32_state_t allocated with @ref XXH32_createState().\n\n @return @ref XXH_OK.\n\n @note @p statePtr must be allocated with XXH32_createState().\n\n @see @ref streaming_example \"Streaming Example\"\n"]
+    pub fn XXH32_freeState(statePtr: *mut XXH32_state_t) -> XXH_errorcode;
+}
+unsafe extern "C" {
+    #[doc = " @brief Copies one @ref XXH32_state_t to another.\n\n @param dst_state The state to copy to.\n @param src_state The state to copy from.\n @pre\n   @p dst_state and @p src_state must not be `NULL` and must not overlap."]
+    pub fn XXH32_copyState(dst_state: *mut XXH32_state_t, src_state: *const XXH32_state_t);
+}
+unsafe extern "C" {
+    #[doc = " @brief Resets an @ref XXH32_state_t to begin a new hash.\n\n @param statePtr The state struct to reset.\n @param seed The 32-bit seed to alter the hash result predictably.\n\n @pre\n   @p statePtr must not be `NULL`.\n\n @return @ref XXH_OK on success.\n @return @ref XXH_ERROR on failure.\n\n @note This function resets and seeds a state. Call it before @ref XXH32_update().\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH32_reset(statePtr: *mut XXH32_state_t, seed: XXH32_hash_t) -> XXH_errorcode;
+}
+unsafe extern "C" {
+    #[doc = " @brief Consumes a block of @p input to an @ref XXH32_state_t.\n\n @param statePtr The state struct to update.\n @param input The block of data to be hashed, at least @p length bytes in size.\n @param length The length of @p input, in bytes.\n\n @pre\n   @p statePtr must not be `NULL`.\n @pre\n   The memory between @p input and @p input + @p length must be valid,\n   readable, contiguous memory. However, if @p length is `0`, @p input may be\n   `NULL`. In C++, this also must be *TriviallyCopyable*.\n\n @return @ref XXH_OK on success.\n @return @ref XXH_ERROR on failure.\n\n @note Call this to incrementally consume blocks of data.\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH32_update(
+        statePtr: *mut XXH32_state_t,
+        input: *const ::std::os::raw::c_void,
+        length: usize,
+    ) -> XXH_errorcode;
+}
+unsafe extern "C" {
+    #[doc = " @brief Returns the calculated hash value from an @ref XXH32_state_t.\n\n @param statePtr The state struct to calculate the hash from.\n\n @pre\n  @p statePtr must not be `NULL`.\n\n @return The calculated 32-bit xxHash32 value from that state.\n\n @note\n   Calling XXH32_digest() will not affect @p statePtr, so you can update,\n   digest, and update again.\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH32_digest(statePtr: *const XXH32_state_t) -> XXH32_hash_t;
+}
+pub type XXH64_hash_t = u64;
+unsafe extern "C" {
+    #[doc = " @brief Calculates the 64-bit hash of @p input using xxHash64.\n\n @param input The block of data to be hashed, at least @p length bytes in size.\n @param length The length of @p input, in bytes.\n @param seed The 64-bit seed to alter the hash's output predictably.\n\n @pre\n   The memory between @p input and @p input + @p length must be valid,\n   readable, contiguous memory. However, if @p length is `0`, @p input may be\n   `NULL`. In C++, this also must be *TriviallyCopyable*.\n\n @return The calculated 64-bit xxHash64 value.\n\n @see @ref single_shot_example \"Single Shot Example\" for an example."]
     pub fn XXH64(
         input: *const ::std::os::raw::c_void,
         length: usize,
-        seed: ::std::os::raw::c_ulonglong,
+        seed: XXH64_hash_t,
     ) -> XXH64_hash_t;
 }
-pub type XXH64_state_t = XXH64_state_s;
-unsafe extern "C" {
-    pub fn XXH64_createState() -> *mut XXH64_state_t;
-}
-unsafe extern "C" {
-    pub fn XXH64_freeState(statePtr: *mut XXH64_state_t) -> XXH_errorcode;
-}
-unsafe extern "C" {
-    pub fn XXH64_copyState(dst_state: *mut XXH64_state_t, src_state: *const XXH64_state_t);
-}
-unsafe extern "C" {
-    pub fn XXH64_reset(
-        statePtr: *mut XXH64_state_t,
-        seed: ::std::os::raw::c_ulonglong,
-    ) -> XXH_errorcode;
-}
-unsafe extern "C" {
-    pub fn XXH64_update(
-        statePtr: *mut XXH64_state_t,
-        input: *const ::std::os::raw::c_void,
-        length: usize,
-    ) -> XXH_errorcode;
-}
-unsafe extern "C" {
-    pub fn XXH64_digest(statePtr: *const XXH64_state_t) -> XXH64_hash_t;
-}
+#[doc = " @brief Canonical (big endian) representation of @ref XXH64_hash_t."]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XXH64_canonical_t {
@@ -3408,23 +3456,59 @@ const _: () = {
         [::std::mem::offset_of!(XXH64_canonical_t, digest) - 0usize];
 };
 unsafe extern "C" {
+    #[doc = " @brief Converts an @ref XXH64_hash_t to a big endian @ref XXH64_canonical_t.\n\n @param dst The @ref XXH64_canonical_t pointer to be stored to.\n @param hash The @ref XXH64_hash_t to be converted.\n\n @pre\n   @p dst must not be `NULL`.\n\n @see @ref canonical_representation_example \"Canonical Representation Example\""]
     pub fn XXH64_canonicalFromHash(dst: *mut XXH64_canonical_t, hash: XXH64_hash_t);
 }
 unsafe extern "C" {
+    #[doc = " @brief Converts an @ref XXH64_canonical_t to a native @ref XXH64_hash_t.\n\n @param src The @ref XXH64_canonical_t to convert.\n\n @pre\n   @p src must not be `NULL`.\n\n @return The converted hash.\n\n @see @ref canonical_representation_example \"Canonical Representation Example\""]
     pub fn XXH64_hashFromCanonical(src: *const XXH64_canonical_t) -> XXH64_hash_t;
 }
+#[doc = " @brief The opaque state struct for the XXH64 streaming API.\n\n @see XXH64_state_s for details.\n @see @ref streaming_example \"Streaming Example\""]
+pub type XXH64_state_t = XXH64_state_s;
+unsafe extern "C" {
+    #[doc = " @brief Allocates an @ref XXH64_state_t.\n\n @return An allocated pointer of @ref XXH64_state_t on success.\n @return `NULL` on failure.\n\n @note Must be freed with XXH64_freeState().\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH64_createState() -> *mut XXH64_state_t;
+}
+unsafe extern "C" {
+    #[doc = " @brief Frees an @ref XXH64_state_t.\n\n @param statePtr A pointer to an @ref XXH64_state_t allocated with @ref XXH64_createState().\n\n @return @ref XXH_OK.\n\n @note @p statePtr must be allocated with XXH64_createState().\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH64_freeState(statePtr: *mut XXH64_state_t) -> XXH_errorcode;
+}
+unsafe extern "C" {
+    #[doc = " @brief Copies one @ref XXH64_state_t to another.\n\n @param dst_state The state to copy to.\n @param src_state The state to copy from.\n @pre\n   @p dst_state and @p src_state must not be `NULL` and must not overlap."]
+    pub fn XXH64_copyState(dst_state: *mut XXH64_state_t, src_state: *const XXH64_state_t);
+}
+unsafe extern "C" {
+    #[doc = " @brief Resets an @ref XXH64_state_t to begin a new hash.\n\n @param statePtr The state struct to reset.\n @param seed The 64-bit seed to alter the hash result predictably.\n\n @pre\n   @p statePtr must not be `NULL`.\n\n @return @ref XXH_OK on success.\n @return @ref XXH_ERROR on failure.\n\n @note This function resets and seeds a state. Call it before @ref XXH64_update().\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH64_reset(statePtr: *mut XXH64_state_t, seed: XXH64_hash_t) -> XXH_errorcode;
+}
+unsafe extern "C" {
+    #[doc = " @brief Consumes a block of @p input to an @ref XXH64_state_t.\n\n @param statePtr The state struct to update.\n @param input The block of data to be hashed, at least @p length bytes in size.\n @param length The length of @p input, in bytes.\n\n @pre\n   @p statePtr must not be `NULL`.\n @pre\n   The memory between @p input and @p input + @p length must be valid,\n   readable, contiguous memory. However, if @p length is `0`, @p input may be\n   `NULL`. In C++, this also must be *TriviallyCopyable*.\n\n @return @ref XXH_OK on success.\n @return @ref XXH_ERROR on failure.\n\n @note Call this to incrementally consume blocks of data.\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH64_update(
+        statePtr: *mut XXH64_state_t,
+        input: *const ::std::os::raw::c_void,
+        length: usize,
+    ) -> XXH_errorcode;
+}
+unsafe extern "C" {
+    #[doc = " @brief Returns the calculated hash value from an @ref XXH64_state_t.\n\n @param statePtr The state struct to calculate the hash from.\n\n @pre\n  @p statePtr must not be `NULL`.\n\n @return The calculated 64-bit xxHash64 value from that state.\n\n @note\n   Calling XXH64_digest() will not affect @p statePtr, so you can update,\n   digest, and update again.\n\n @see @ref streaming_example \"Streaming Example\""]
+    pub fn XXH64_digest(statePtr: *const XXH64_state_t) -> XXH64_hash_t;
+}
+#[doc = " @internal\n @brief Structure for XXH32 streaming API.\n\n @note This is only defined when @ref XXH_STATIC_LINKING_ONLY,\n @ref XXH_INLINE_ALL, or @ref XXH_IMPLEMENTATION is defined. Otherwise it is\n an opaque type. This allows fields to safely be changed.\n\n Typedef'd to @ref XXH32_state_t.\n Do not access the members of this struct directly.\n @see XXH64_state_s, XXH3_state_s"]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XXH32_state_s {
-    pub total_len_32: u32,
-    pub large_len: u32,
-    pub v1: u32,
-    pub v2: u32,
-    pub v3: u32,
-    pub v4: u32,
-    pub mem32: [u32; 4usize],
-    pub memsize: u32,
-    pub reserved: u32,
+    #[doc = "< Total length hashed, modulo 2^32"]
+    pub total_len_32: XXH32_hash_t,
+    #[doc = "< Whether the hash is >= 16 (handles @ref total_len_32 overflow)"]
+    pub large_len: XXH32_hash_t,
+    #[doc = "< Accumulator lanes"]
+    pub acc: [XXH32_hash_t; 4usize],
+    #[doc = "< Internal buffer for partial reads."]
+    pub buffer: [::std::os::raw::c_uchar; 16usize],
+    #[doc = "< Amount of data in @ref buffer"]
+    pub bufferedSize: XXH32_hash_t,
+    #[doc = "< Reserved field. Do not read nor write to it."]
+    pub reserved: XXH32_hash_t,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
@@ -3434,28 +3518,30 @@ const _: () = {
         [::std::mem::offset_of!(XXH32_state_s, total_len_32) - 0usize];
     ["Offset of field: XXH32_state_s::large_len"]
         [::std::mem::offset_of!(XXH32_state_s, large_len) - 4usize];
-    ["Offset of field: XXH32_state_s::v1"][::std::mem::offset_of!(XXH32_state_s, v1) - 8usize];
-    ["Offset of field: XXH32_state_s::v2"][::std::mem::offset_of!(XXH32_state_s, v2) - 12usize];
-    ["Offset of field: XXH32_state_s::v3"][::std::mem::offset_of!(XXH32_state_s, v3) - 16usize];
-    ["Offset of field: XXH32_state_s::v4"][::std::mem::offset_of!(XXH32_state_s, v4) - 20usize];
-    ["Offset of field: XXH32_state_s::mem32"]
-        [::std::mem::offset_of!(XXH32_state_s, mem32) - 24usize];
-    ["Offset of field: XXH32_state_s::memsize"]
-        [::std::mem::offset_of!(XXH32_state_s, memsize) - 40usize];
+    ["Offset of field: XXH32_state_s::acc"][::std::mem::offset_of!(XXH32_state_s, acc) - 8usize];
+    ["Offset of field: XXH32_state_s::buffer"]
+        [::std::mem::offset_of!(XXH32_state_s, buffer) - 24usize];
+    ["Offset of field: XXH32_state_s::bufferedSize"]
+        [::std::mem::offset_of!(XXH32_state_s, bufferedSize) - 40usize];
     ["Offset of field: XXH32_state_s::reserved"]
         [::std::mem::offset_of!(XXH32_state_s, reserved) - 44usize];
 };
+#[doc = " @internal\n @brief Structure for XXH64 streaming API.\n\n @note This is only defined when @ref XXH_STATIC_LINKING_ONLY,\n @ref XXH_INLINE_ALL, or @ref XXH_IMPLEMENTATION is defined. Otherwise it is\n an opaque type. This allows fields to safely be changed.\n\n Typedef'd to @ref XXH64_state_t.\n Do not access the members of this struct directly.\n @see XXH32_state_s, XXH3_state_s"]
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct XXH64_state_s {
-    pub total_len: u64,
-    pub v1: u64,
-    pub v2: u64,
-    pub v3: u64,
-    pub v4: u64,
-    pub mem64: [u64; 4usize],
-    pub memsize: u32,
-    pub reserved: [u32; 2usize],
+    #[doc = "< Total length hashed. This is always 64-bit."]
+    pub total_len: XXH64_hash_t,
+    #[doc = "< Accumulator lanes"]
+    pub acc: [XXH64_hash_t; 4usize],
+    #[doc = "< Internal buffer for partial reads.."]
+    pub buffer: [::std::os::raw::c_uchar; 32usize],
+    #[doc = "< Amount of data in @ref buffer"]
+    pub bufferedSize: XXH32_hash_t,
+    #[doc = "< Reserved field, needed for padding anyways"]
+    pub reserved32: XXH32_hash_t,
+    #[doc = "< Reserved field. Do not read or write to it."]
+    pub reserved64: XXH64_hash_t,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
@@ -3463,16 +3549,15 @@ const _: () = {
     ["Alignment of XXH64_state_s"][::std::mem::align_of::<XXH64_state_s>() - 8usize];
     ["Offset of field: XXH64_state_s::total_len"]
         [::std::mem::offset_of!(XXH64_state_s, total_len) - 0usize];
-    ["Offset of field: XXH64_state_s::v1"][::std::mem::offset_of!(XXH64_state_s, v1) - 8usize];
-    ["Offset of field: XXH64_state_s::v2"][::std::mem::offset_of!(XXH64_state_s, v2) - 16usize];
-    ["Offset of field: XXH64_state_s::v3"][::std::mem::offset_of!(XXH64_state_s, v3) - 24usize];
-    ["Offset of field: XXH64_state_s::v4"][::std::mem::offset_of!(XXH64_state_s, v4) - 32usize];
-    ["Offset of field: XXH64_state_s::mem64"]
-        [::std::mem::offset_of!(XXH64_state_s, mem64) - 40usize];
-    ["Offset of field: XXH64_state_s::memsize"]
-        [::std::mem::offset_of!(XXH64_state_s, memsize) - 72usize];
-    ["Offset of field: XXH64_state_s::reserved"]
-        [::std::mem::offset_of!(XXH64_state_s, reserved) - 76usize];
+    ["Offset of field: XXH64_state_s::acc"][::std::mem::offset_of!(XXH64_state_s, acc) - 8usize];
+    ["Offset of field: XXH64_state_s::buffer"]
+        [::std::mem::offset_of!(XXH64_state_s, buffer) - 40usize];
+    ["Offset of field: XXH64_state_s::bufferedSize"]
+        [::std::mem::offset_of!(XXH64_state_s, bufferedSize) - 72usize];
+    ["Offset of field: XXH64_state_s::reserved32"]
+        [::std::mem::offset_of!(XXH64_state_s, reserved32) - 76usize];
+    ["Offset of field: XXH64_state_s::reserved64"]
+        [::std::mem::offset_of!(XXH64_state_s, reserved64) - 80usize];
 };
 pub const minFHSize: usize = 7;
 pub const maxFHSize: usize = 19;
@@ -3596,7 +3681,7 @@ const _: () = {
 pub type LZ4F_cctx_t = LZ4F_cctx_s;
 pub type LZ4F_mtCtx_t = LZ4F_mtCtx_s;
 unsafe extern "C" {
-    pub static mut LZ4F_errorStrings: [*const ::std::os::raw::c_char; 25usize];
+    pub static mut LZ4F_errorStrings: [*const ::std::os::raw::c_char; 26usize];
 }
 pub type compressFunc_t = ::std::option::Option<
     unsafe extern "C" fn(
@@ -3639,7 +3724,7 @@ pub struct LZ4F_mtJob_t {
     pub outBuff: *mut BYTE,
     pub mode: LZ4F_BlockCompressMode_e,
     pub cSize: usize,
-    pub done: ::std::os::raw::c_int,
+    pub pending: ::std::os::raw::c_int,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
@@ -3657,13 +3742,15 @@ const _: () = {
         [::std::mem::offset_of!(LZ4F_mtJob_t, outBuff) - 40usize];
     ["Offset of field: LZ4F_mtJob_t::mode"][::std::mem::offset_of!(LZ4F_mtJob_t, mode) - 48usize];
     ["Offset of field: LZ4F_mtJob_t::cSize"][::std::mem::offset_of!(LZ4F_mtJob_t, cSize) - 56usize];
-    ["Offset of field: LZ4F_mtJob_t::done"][::std::mem::offset_of!(LZ4F_mtJob_t, done) - 64usize];
+    ["Offset of field: LZ4F_mtJob_t::pending"]
+        [::std::mem::offset_of!(LZ4F_mtJob_t, pending) - 64usize];
 };
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct LZ4F_mtCtx_s {
     pub cmem: LZ4F_CustomMem,
     pub pool: *mut LZ4F_pool_t,
+    pub hPool: *mut LZ4F_pool_t,
     pub poolRequested: ::std::os::raw::c_uint,
     pub states: *mut *mut ::std::os::raw::c_void,
     pub nbStates: ::std::os::raw::c_uint,
@@ -3689,62 +3776,65 @@ pub struct LZ4F_mtCtx_s {
     pub cdict: *const LZ4F_CDict,
     pub blockSize: usize,
     pub jobSize: usize,
+    pub xxh: *mut XXH32_state_t,
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
-    ["Size of LZ4F_mtCtx_s"][::std::mem::size_of::<LZ4F_mtCtx_s>() - 208usize];
+    ["Size of LZ4F_mtCtx_s"][::std::mem::size_of::<LZ4F_mtCtx_s>() - 224usize];
     ["Alignment of LZ4F_mtCtx_s"][::std::mem::align_of::<LZ4F_mtCtx_s>() - 8usize];
     ["Offset of field: LZ4F_mtCtx_s::cmem"][::std::mem::offset_of!(LZ4F_mtCtx_s, cmem) - 0usize];
     ["Offset of field: LZ4F_mtCtx_s::pool"][::std::mem::offset_of!(LZ4F_mtCtx_s, pool) - 32usize];
+    ["Offset of field: LZ4F_mtCtx_s::hPool"][::std::mem::offset_of!(LZ4F_mtCtx_s, hPool) - 40usize];
     ["Offset of field: LZ4F_mtCtx_s::poolRequested"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, poolRequested) - 40usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, poolRequested) - 48usize];
     ["Offset of field: LZ4F_mtCtx_s::states"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, states) - 48usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, states) - 56usize];
     ["Offset of field: LZ4F_mtCtx_s::nbStates"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbStates) - 56usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbStates) - 64usize];
     ["Offset of field: LZ4F_mtCtx_s::statesType"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, statesType) - 60usize];
-    ["Offset of field: LZ4F_mtCtx_s::jobs"][::std::mem::offset_of!(LZ4F_mtCtx_s, jobs) - 64usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, statesType) - 68usize];
+    ["Offset of field: LZ4F_mtCtx_s::jobs"][::std::mem::offset_of!(LZ4F_mtCtx_s, jobs) - 72usize];
     ["Offset of field: LZ4F_mtCtx_s::nbJobSlots"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbJobSlots) - 72usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbJobSlots) - 80usize];
     ["Offset of field: LZ4F_mtCtx_s::inCapacity"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, inCapacity) - 80usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, inCapacity) - 88usize];
     ["Offset of field: LZ4F_mtCtx_s::outCapacity"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, outCapacity) - 88usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, outCapacity) - 96usize];
     ["Offset of field: LZ4F_mtCtx_s::inBuffs"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, inBuffs) - 96usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, inBuffs) - 104usize];
     ["Offset of field: LZ4F_mtCtx_s::inFree"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, inFree) - 104usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, inFree) - 112usize];
     ["Offset of field: LZ4F_mtCtx_s::nbInBuffs"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbInBuffs) - 112usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbInBuffs) - 120usize];
     ["Offset of field: LZ4F_mtCtx_s::nbInFree"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbInFree) - 116usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbInFree) - 124usize];
     ["Offset of field: LZ4F_mtCtx_s::maxInBuffs"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, maxInBuffs) - 120usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, maxInBuffs) - 128usize];
     ["Offset of field: LZ4F_mtCtx_s::oldest"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, oldest) - 124usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, oldest) - 132usize];
     ["Offset of field: LZ4F_mtCtx_s::emitted"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, emitted) - 128usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, emitted) - 136usize];
     ["Offset of field: LZ4F_mtCtx_s::nbSubmitted"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbSubmitted) - 136usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, nbSubmitted) - 144usize];
     ["Offset of field: LZ4F_mtCtx_s::filling"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, filling) - 140usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, filling) - 148usize];
     ["Offset of field: LZ4F_mtCtx_s::history"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, history) - 144usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, history) - 152usize];
     ["Offset of field: LZ4F_mtCtx_s::historySize"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, historySize) - 152usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, historySize) - 160usize];
     ["Offset of field: LZ4F_mtCtx_s::stableEnd"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, stableEnd) - 160usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, stableEnd) - 168usize];
     ["Offset of field: LZ4F_mtCtx_s::stableRun"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, stableRun) - 168usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, stableRun) - 176usize];
     ["Offset of field: LZ4F_mtCtx_s::prefs"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, prefs) - 176usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, prefs) - 184usize];
     ["Offset of field: LZ4F_mtCtx_s::cdict"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, cdict) - 184usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, cdict) - 192usize];
     ["Offset of field: LZ4F_mtCtx_s::blockSize"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, blockSize) - 192usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, blockSize) - 200usize];
     ["Offset of field: LZ4F_mtCtx_s::jobSize"]
-        [::std::mem::offset_of!(LZ4F_mtCtx_s, jobSize) - 200usize];
+        [::std::mem::offset_of!(LZ4F_mtCtx_s, jobSize) - 208usize];
+    ["Offset of field: LZ4F_mtCtx_s::xxh"][::std::mem::offset_of!(LZ4F_mtCtx_s, xxh) - 216usize];
 };
 #[repr(u32)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
@@ -3760,6 +3850,7 @@ pub enum dStage_t {
     dstage_getSuffix = 8,
     dstage_getSFrameSize = 9,
     dstage_skipSkippable = 10,
+    dstage_error = 11,
 }
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
@@ -3775,6 +3866,14 @@ pub struct LZ4F_dctx_s {
     pub tmpInCapacity: usize,
     pub tmpInSize: usize,
     pub tmpInTarget: usize,
+    pub progressive: ::std::os::raw::c_uint,
+    pub progressiveFrame: ::std::os::raw::c_uint,
+    pub tmpInDecoded: usize,
+    pub tmpInNextDecode: usize,
+    pub blockDecoded: usize,
+    pub blockDict: *const BYTE,
+    pub blockDictSize: usize,
+    pub blockNb: ::std::os::raw::c_uint,
     pub tmpOutBuffer: *mut BYTE,
     pub dict: *const BYTE,
     pub dictSize: usize,
@@ -3785,11 +3884,13 @@ pub struct LZ4F_dctx_s {
     pub blockChecksum: XXH32_state_t,
     pub skipBlockChecksum: ::std::os::raw::c_int,
     pub skipContentChecksum: ::std::os::raw::c_int,
+    pub frameEnded: ::std::os::raw::c_uint,
+    pub nextSrcSizeHint: usize,
     pub header: [BYTE; 19usize],
 }
 #[allow(clippy::unnecessary_operation, clippy::identity_op)]
 const _: () = {
-    ["Size of LZ4F_dctx_s"][::std::mem::size_of::<LZ4F_dctx_s>() - 304usize];
+    ["Size of LZ4F_dctx_s"][::std::mem::size_of::<LZ4F_dctx_s>() - 376usize];
     ["Alignment of LZ4F_dctx_s"][::std::mem::align_of::<LZ4F_dctx_s>() - 8usize];
     ["Offset of field: LZ4F_dctx_s::cmem"][::std::mem::offset_of!(LZ4F_dctx_s, cmem) - 0usize];
     ["Offset of field: LZ4F_dctx_s::frameInfo"]
@@ -3810,72 +3911,56 @@ const _: () = {
         [::std::mem::offset_of!(LZ4F_dctx_s, tmpInSize) - 112usize];
     ["Offset of field: LZ4F_dctx_s::tmpInTarget"]
         [::std::mem::offset_of!(LZ4F_dctx_s, tmpInTarget) - 120usize];
+    ["Offset of field: LZ4F_dctx_s::progressive"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, progressive) - 128usize];
+    ["Offset of field: LZ4F_dctx_s::progressiveFrame"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, progressiveFrame) - 132usize];
+    ["Offset of field: LZ4F_dctx_s::tmpInDecoded"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, tmpInDecoded) - 136usize];
+    ["Offset of field: LZ4F_dctx_s::tmpInNextDecode"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, tmpInNextDecode) - 144usize];
+    ["Offset of field: LZ4F_dctx_s::blockDecoded"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, blockDecoded) - 152usize];
+    ["Offset of field: LZ4F_dctx_s::blockDict"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, blockDict) - 160usize];
+    ["Offset of field: LZ4F_dctx_s::blockDictSize"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, blockDictSize) - 168usize];
+    ["Offset of field: LZ4F_dctx_s::blockNb"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, blockNb) - 176usize];
     ["Offset of field: LZ4F_dctx_s::tmpOutBuffer"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOutBuffer) - 128usize];
-    ["Offset of field: LZ4F_dctx_s::dict"][::std::mem::offset_of!(LZ4F_dctx_s, dict) - 136usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOutBuffer) - 184usize];
+    ["Offset of field: LZ4F_dctx_s::dict"][::std::mem::offset_of!(LZ4F_dctx_s, dict) - 192usize];
     ["Offset of field: LZ4F_dctx_s::dictSize"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, dictSize) - 144usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, dictSize) - 200usize];
     ["Offset of field: LZ4F_dctx_s::tmpOut"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOut) - 152usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOut) - 208usize];
     ["Offset of field: LZ4F_dctx_s::tmpOutSize"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOutSize) - 160usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOutSize) - 216usize];
     ["Offset of field: LZ4F_dctx_s::tmpOutStart"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOutStart) - 168usize];
-    ["Offset of field: LZ4F_dctx_s::xxh"][::std::mem::offset_of!(LZ4F_dctx_s, xxh) - 176usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, tmpOutStart) - 224usize];
+    ["Offset of field: LZ4F_dctx_s::xxh"][::std::mem::offset_of!(LZ4F_dctx_s, xxh) - 232usize];
     ["Offset of field: LZ4F_dctx_s::blockChecksum"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, blockChecksum) - 224usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, blockChecksum) - 280usize];
     ["Offset of field: LZ4F_dctx_s::skipBlockChecksum"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, skipBlockChecksum) - 272usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, skipBlockChecksum) - 328usize];
     ["Offset of field: LZ4F_dctx_s::skipContentChecksum"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, skipContentChecksum) - 276usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, skipContentChecksum) - 332usize];
+    ["Offset of field: LZ4F_dctx_s::frameEnded"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, frameEnded) - 336usize];
+    ["Offset of field: LZ4F_dctx_s::nextSrcSizeHint"]
+        [::std::mem::offset_of!(LZ4F_dctx_s, nextSrcSizeHint) - 344usize];
     ["Offset of field: LZ4F_dctx_s::header"]
-        [::std::mem::offset_of!(LZ4F_dctx_s, header) - 280usize];
+        [::std::mem::offset_of!(LZ4F_dctx_s, header) - 352usize];
 };
-unsafe extern "C" {
-    pub fn __assert_fail(
-        __assertion: *const ::std::os::raw::c_char,
-        __file: *const ::std::os::raw::c_char,
-        __line: ::std::os::raw::c_uint,
-        __function: *const ::std::os::raw::c_char,
-    ) -> !;
-}
-unsafe extern "C" {
-    pub fn __assert_perror_fail(
-        __errnum: ::std::os::raw::c_int,
-        __file: *const ::std::os::raw::c_char,
-        __line: ::std::os::raw::c_uint,
-        __function: *const ::std::os::raw::c_char,
-    ) -> !;
-}
-unsafe extern "C" {
-    pub fn __assert(
-        __assertion: *const ::std::os::raw::c_char,
-        __file: *const ::std::os::raw::c_char,
-        __line: ::std::os::raw::c_int,
-    ) -> !;
-}
-#[repr(u32)]
-#[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
-pub enum XXH_endianness {
-    XXH_bigEndian = 0,
-    XXH_littleEndian = 1,
-}
+pub type xxh_u8 = u8;
+pub type xxh_u32 = XXH32_hash_t;
 #[repr(u32)]
 #[derive(Debug, Copy, Clone, Hash, PartialEq, Eq)]
 pub enum XXH_alignment {
     XXH_aligned = 0,
     XXH_unaligned = 1,
 }
-pub const PRIME32_1: U32 = 2654435761;
-pub const PRIME32_2: U32 = 2246822519;
-pub const PRIME32_3: U32 = 3266489917;
-pub const PRIME32_4: U32 = 668265263;
-pub const PRIME32_5: U32 = 374761393;
-pub const PRIME64_1: U64 = 11400714785074694791;
-pub const PRIME64_2: U64 = 14029467366897019727;
-pub const PRIME64_3: U64 = 1609587929392839161;
-pub const PRIME64_4: U64 = 9650029242287828579;
-pub const PRIME64_5: U64 = 2870177450012600261;
+pub type xxh_u64 = XXH64_hash_t;
 #[repr(C)]
 #[derive(Debug, Copy, Clone)]
 pub struct __locale_data {
