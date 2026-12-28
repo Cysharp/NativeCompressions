@@ -17,7 +17,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `LZ4Encoder.GetMaxCompressedLength` counts the frame header the options produce instead of the largest possible one. With `includingFooter` (the default) it also covers ending the frame in the same call with `isFinalBlock`, including the block the encoder still holds from earlier calls. `includingFooter: false` gives the smaller size for a call that does not end the frame.
 - `LZ4Stream` passes a write larger than 1MB to the encoder in pieces, so its buffer stays within 2MB with 64KB and 256KB blocks, and within 4MB and 8MB with 1MB and 4MB blocks, which need room for a whole block. Previously it rented a buffer as large as the largest write.
 - `LZ4.Block.Decompress` reports a destination that is too small and a missing or wrong dictionary with their own messages.
-- The bundled LZ4 is v1.12.0.
+- The bundled LZ4 is v1.12.0. Upstream recommends the update and is going to publish security advisories for v1.11.1 and earlier. The native contexts of `LZ4Encoder` and `LZ4Decoder` allocate their buffers when a frame needs them instead of up front. The compressed bytes can differ from v1.11.1, for example at levels 9 and 10. Every version of lz4 decodes them.
+- `LZ4Decoder.GetFrameInfo` with an empty source after a frame ended returns the information of that frame and consumes nothing, until the next frame begins or the decoder is reset. Previously it threw `LZ4Exception`, and it still does when the loaded lz4 is older than v1.12.0.
 - `LZ4CompressionOptions.BlockSizeID`, `LZ4CompressionOptions.DictionaryID`, `LZ4FrameInfo.BlockSizeID`, `LZ4FrameInfo.DictionaryID` and `ZstandardCompressionOptions.DictIDFlag` are renamed to `BlockSizeId`, `DictionaryId` and `DictIdFlag`.
 - `LZ4CompressionOptions.FavorDecompressionSpeed` is a `bool`.
 - `Zstandard.VersionNumber` is an `int`, like `LZ4.VersionNumber`.
